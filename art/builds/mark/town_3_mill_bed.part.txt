@@ -1,0 +1,9 @@
+partdown 2
+part "town 3 mill bed" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    limb([[0, 0, 590], [0, 0, 700], [0, 0, 801.2]], d: [[334, 334, 10], [169, 169, 10], [17.2, 17.2, 10]])
+  ], blend: 3, detail: 6)
+}

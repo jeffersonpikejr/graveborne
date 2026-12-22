@@ -1,0 +1,12 @@
+partdown 2
+part "town 2 well wood" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-14, -14], [14, -14], [14, 14], [-14, 14]]), 270, on: xy, at: [-112, 0, 135], round: 4),
+    slab(polygon([[-14, -14], [14, -14], [14, 14], [-14, 14]]), 270, on: xy, at: [112, 0, 135], round: 4),
+    limb([[-130, 0, 200], [130, 0, 200]], d: 26),
+    limb([[130, 0, 200], [150, 0, 200], [150, -20, 170]], d: 12)
+  ], blend: 1.5, detail: 3.6)
+}

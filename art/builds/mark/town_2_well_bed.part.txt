@@ -1,0 +1,9 @@
+partdown 2
+part "town 2 well bed" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-101.35, 200.63], [0, 333.17], [101.35, 200.63], [96.75, 200.06], [0, 322], [-96.75, 200.06]], corner: 1.44), 310, on: yz, round: 3.6)
+  ], blend: 3, detail: 5)
+}

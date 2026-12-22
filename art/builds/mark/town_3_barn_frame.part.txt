@@ -1,0 +1,10 @@
+partdown 2
+part "town 3 barn frame" {
+  material "PLA"
+  color "#46392c"
+  made by print
+  body = sculpt([
+    slab(polygon([[-236.09, 252.68], [-12.84, 557.23], [-12.84, 591.23], [-236.09, 278.68]], corner: 3), 18, on: yz, round: 5, at: [311, 0, 0]),
+    slab(polygon([[12.84, 557.23], [236.09, 252.68], [236.09, 278.68], [12.84, 591.23]], corner: 3), 18, on: yz, round: 5, at: [311, 0, 0])
+  ], blend: 1.5, detail: 4)
+}

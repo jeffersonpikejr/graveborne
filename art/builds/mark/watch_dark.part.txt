@@ -1,0 +1,17 @@
+partdown 2
+part "watch dark" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-50, 0], [50, 0], [50, 172.5], [30, 230], [-30, 230], [-50, 172.5]]), 30, on: xz)
+  ], at: [-66.73, -165.16, 20], turn: [0.00 deg, 0.00 deg, -22.00 deg]),
+    group([
+    slab(polygon([[-25, 0], [25, 0], [25, 75], [15, 100], [-15, 100], [-25, 75]]), 30, on: xz)
+  ], at: [51.91, -159.78, 420], turn: [0.00 deg, 0.00 deg, 18.00 deg]),
+    group([
+    slab(polygon([[-25, 0], [25, 0], [25, 75], [15, 100], [-15, 100], [-25, 75]]), 30, on: xz)
+  ], at: [-96.36, -137.62, 620], turn: [0.00 deg, 0.00 deg, -35.00 deg])
+  ], blend: 3, detail: 5)
+}

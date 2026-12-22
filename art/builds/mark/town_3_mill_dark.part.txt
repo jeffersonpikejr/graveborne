@@ -1,0 +1,14 @@
+partdown 2
+part "town 3 mill dark" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-50, 0], [50, 0], [50, 170], [-50, 170]]), 20, on: xz)
+  ], at: [-77.93, -146.57, 0], turn: [0.00 deg, 0.00 deg, -28.00 deg]),
+    group([
+    slab(polygon([[-28, 0], [28, 0], [28, 70], [-28, 70]]), 20, on: xz)
+  ], at: [83.74, -119.6, 360], turn: [-5.00 deg, 0.00 deg, 35.00 deg])
+  ], blend: 3, detail: 5)
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "shrine bed" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-410, -310], [410, -310], [410, 310], [-410, 310]]), 95, on: xy, at: [0, 0, 37.5]),
+    slab(polygon([[-280, -210], [280, -210], [280, 210], [-280, 210]]), 110, on: xy, at: [0, 0, 135])
+  ], blend: 3, detail: 6)
+}

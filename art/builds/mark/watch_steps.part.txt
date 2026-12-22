@@ -1,0 +1,47 @@
+partdown 2
+part "watch steps" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    group([
+    group([
+    slab(polygon([[-85, -50], [85, -50], [85, 50], [-85, 50]], corner: 6), 36, on: xy, round: 7),
+    cut(group([
+    slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [-473.59, 129.42, -423.02], turn: [133.52 deg, 0.00 deg, -114.24 deg]),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [-44.67, 530.35, 2.21], turn: [88.07 deg, 0.00 deg, 176.14 deg]), blend: 2),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [-252.77, -544.29, -278.55], turn: [115.74 deg, -0.00 deg, -18.08 deg]), blend: 2)
+  ], blend: 2), blend: 2),
+    cut(group([
+    slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [504.92, 3.13, -427.85], turn: [134.20 deg, 0.00 deg, 95.26 deg]),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [152.74, -588.8, -156.1], turn: [103.31 deg, -0.00 deg, 6.66 deg]), blend: 2),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [291.44, 477.63, -173.77], turn: [105.05 deg, -0.00 deg, 159.13 deg]), blend: 2)
+  ], blend: 2), blend: 2),
+    raise(ball([0, 0, 0], d: 295.85), by: 3.2, rough: 35, blend: 10)
+  ], at: [0, -50, 8], turn: [0.08 deg, 0.04 deg, 0.00 deg], blend: 2),
+    group([
+    slab(polygon([[-75, -35], [75, -35], [75, 35], [-75, 35]], corner: 4.8), 24, on: xy, round: 7),
+    cut(group([
+    slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [-78.1, 537.12, 307.03], turn: [59.87 deg, 0.00 deg, -168.37 deg]),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [596.69, -12.36, 143.93], turn: [77.30 deg, 0.00 deg, 85.36 deg]), blend: 2),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [-524.31, 238.56, 34.77], turn: [87.83 deg, -0.00 deg, -109.85 deg]), blend: 2)
+  ], blend: 2), blend: 2),
+    raise(ball([0, 0, 0], d: 248.29), by: 3.2, rough: 35, blend: 10)
+  ], at: [0, -15, 38], turn: [0.25 deg, -1.12 deg, 0.00 deg], blend: 2),
+    group([
+    slab(polygon([[-85, -32], [85, -32], [85, 32], [-85, 32]], corner: 6), 48, on: xy, round: 7),
+    cut(group([
+    slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [-7.02, 532.68, 325.18], turn: [59.05 deg, -0.00 deg, -170.93 deg]),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [624.4, 176.97, 73.11], turn: [85.30 deg, -0.00 deg, 104.03 deg]), blend: 2),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [-442.56, 180.86, 222.07], turn: [70.72 deg, 0.00 deg, -105.24 deg]), blend: 2)
+  ], blend: 2), blend: 2),
+    cut(group([
+    slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [128.68, -415.02, -466.16], turn: [138.41 deg, -0.00 deg, 11.95 deg]),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [-455.81, -313.51, -110.18], turn: [98.26 deg, 0.00 deg, -61.70 deg]), blend: 2),
+    keep(slab(polygon([[-600, -600], [600, -600], [600, 600], [-600, 600]]), 1200, on: xy, at: [552.12, -313.06, -83.93], turn: [95.73 deg, -0.00 deg, 61.91 deg]), blend: 2)
+  ], blend: 2), blend: 2),
+    raise(ball([0, 0, 0], d: 272.47), by: 3.2, rough: 35, blend: 10)
+  ], at: [0, 18, 266], turn: [-1.15 deg, -0.69 deg, 0.00 deg], blend: 2)
+  ], at: [-74.22, -183.71, 0], turn: [0.00 deg, 0.00 deg, -22.00 deg], blend: 0)
+  ], blend: 0, detail: 4.2)
+}

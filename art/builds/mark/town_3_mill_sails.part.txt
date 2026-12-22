@@ -1,0 +1,54 @@
+partdown 2
+part "town 3 mill sails" {
+  material "PLA"
+  color "#6a5a45"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[0, -13], [385, -10], [385, 10], [0, 13]], corner: 2), 26, on: xz, round: 4),
+    slab(polygon([[110, 76], [381, 80], [381, 93], [110, 89]], corner: 1), 14, on: xz, round: 3),
+    slab(polygon([[109, 0], [121, 0], [121, 92], [109, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[151.5, 0], [163.5, 0], [163.5, 92], [151.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[194, 0], [206, 0], [206, 92], [194, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[236.5, 0], [248.5, 0], [248.5, 92], [236.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[279, 0], [291, 0], [291, 92], [279, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[321.5, 0], [333.5, 0], [333.5, 92], [321.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[364, 0], [376, 0], [376, 92], [364, 92]], corner: 1), 12, on: xz, round: 2)
+  ], blend: 1.5, turn: [0.00 deg, -33.00 deg, 0.00 deg]),
+    group([
+    slab(polygon([[0, -13], [385, -10], [385, 10], [0, 13]], corner: 2), 26, on: xz, round: 4),
+    slab(polygon([[110, 76], [381, 80], [381, 93], [110, 89]], corner: 1), 14, on: xz, round: 3),
+    slab(polygon([[109, 0], [121, 0], [121, 92], [109, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[151.5, 0], [163.5, 0], [163.5, 92], [151.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[194, 0], [206, 0], [206, 92], [194, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[236.5, 0], [248.5, 0], [248.5, 92], [236.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[279, 0], [291, 0], [291, 92], [279, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[321.5, 0], [333.5, 0], [333.5, 92], [321.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[364, 0], [376, 0], [376, 92], [364, 92]], corner: 1), 12, on: xz, round: 2)
+  ], blend: 1.5, turn: [0.00 deg, -123.00 deg, 0.00 deg]),
+    group([
+    slab(polygon([[0, -13], [385, -10], [385, 10], [0, 13]], corner: 2), 26, on: xz, round: 4),
+    slab(polygon([[110, 76], [381, 80], [381, 93], [110, 89]], corner: 1), 14, on: xz, round: 3),
+    slab(polygon([[109, 0], [121, 0], [121, 92], [109, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[151.5, 0], [163.5, 0], [163.5, 92], [151.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[194, 0], [206, 0], [206, 92], [194, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[236.5, 0], [248.5, 0], [248.5, 92], [236.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[279, 0], [291, 0], [291, 92], [279, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[321.5, 0], [333.5, 0], [333.5, 92], [321.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[364, 0], [376, 0], [376, 92], [364, 92]], corner: 1), 12, on: xz, round: 2)
+  ], blend: 1.5, turn: [0.00 deg, -213.00 deg, 0.00 deg]),
+    group([
+    slab(polygon([[0, -13], [385, -10], [385, 10], [0, 13]], corner: 2), 26, on: xz, round: 4),
+    slab(polygon([[110, 76], [381, 80], [381, 93], [110, 89]], corner: 1), 14, on: xz, round: 3),
+    slab(polygon([[109, 0], [121, 0], [121, 92], [109, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[151.5, 0], [163.5, 0], [163.5, 92], [151.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[194, 0], [206, 0], [206, 92], [194, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[236.5, 0], [248.5, 0], [248.5, 92], [236.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[279, 0], [291, 0], [291, 92], [279, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[321.5, 0], [333.5, 0], [333.5, 92], [321.5, 92]], corner: 1), 12, on: xz, round: 2),
+    slab(polygon([[364, 0], [376, 0], [376, 92], [364, 92]], corner: 1), 12, on: xz, round: 2)
+  ], blend: 1.5, turn: [0.00 deg, -303.00 deg, 0.00 deg]),
+    limb([[0, 180, 0], [0, -30, 0]], d: 50),
+    ball([0, -34, 0], d: [70, 40, 70], blend: 4)
+  ], blend: 1.5, detail: 3.2)
+}

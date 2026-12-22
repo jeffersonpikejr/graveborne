@@ -65,6 +65,16 @@ def arm(im, path):
     return under
 
 
+def soften(im, share=0.09):
+    """Fade the last of the right-hand side: a landmark fills its frame, and its shadow would end there in a line."""
+    w, h = im.size
+    n = int(w * share)
+    ramp = Image.new('L', (w, h), 255)
+    ramp.paste(Image.linear_gradient('L').rotate(-90).resize((n, h)), (w - n, 0))
+    im.putalpha(ImageChops.multiply(im.getchannel('A'), ramp))
+    return im
+
+
 def ship(paths, out, px=SHIP_PX, quality=90):
     os.makedirs(out, exist_ok=True)
     for p in paths:
@@ -76,6 +86,8 @@ def ship(paths, out, px=SHIP_PX, quality=90):
             continue
         im = arm(load(p).resize((px, px), Image.LANCZOS), p)
         name = os.path.splitext(os.path.basename(p))[0]
+        if name.startswith('mark_'):
+            im = soften(im)
         dst = os.path.join(out, name + '.webp')
         im.save(dst, 'WEBP', quality=quality, method=6, exact=True)
         print(f'{dst}  {os.path.getsize(dst) / 1024:.1f} KB')

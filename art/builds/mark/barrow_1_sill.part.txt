@@ -1,0 +1,9 @@
+partdown 2
+part "barrow 1 sill" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-160, 0], [160, 0], [160, 100], [-160, 100]]), 7, on: xy, at: [0, 0, 0.5])
+  ], blend: 3, detail: 5)
+}

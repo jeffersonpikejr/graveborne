@@ -1,0 +1,9 @@
+partdown 2
+part "town 2 hut bed" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-209.98, 157.48], [0, 472.45], [209.98, 157.48], [195.4, 154.11], [0, 442], [-195.4, 154.11]], corner: 2.64), 450, on: yz, round: 6.6)
+  ], blend: 3, detail: 6)
+}
