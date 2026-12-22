@@ -3,16 +3,19 @@
     python art/tools/post.py ship  art/renders/fighter/*.png   --out art/sprites
     python art/tools/post.py sheet art/renders/fighter/*.png   --out review.png [--labels a b c]
 
-ship:  master (1.5 tiles square, tile centre at 50%/74%) -> <name>.webp at 384px, alpha kept; a .json (the looks
+ship:  master (1.5 tiles square, tile centre at 50%/74%) -> <name>.webp at 384px, alpha kept, with the weapon it
+       holds laid over it (art/weapons: the flat picture kept from the sprites before the 3D Builds models; none is
+       modelled). A company figure's comes from its body layer, and its head stays in front of it. A .json (the looks
        manifest) is copied as it is.
 sheet: each master at the game's real on-screen sizes, over the battle map's own ground colour — a sprite is
        judged at 45px (phone, 1x zoom) and 60px (desktop, 1x), not at the size it was rendered.
 """
 import argparse
 import os
+import re
 import shutil
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 GROUND = (40, 36, 27, 255)          # TILE_BG.grass  #28241b
 GROUND_LIT = (46, 42, 32, 255)
@@ -25,14 +28,47 @@ def load(path):
     return Image.open(path).convert('RGBA')
 
 
+WEAPONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'weapons')
+
+
+def weapon_of(name, body=False):
+    """The kept weapon picture a sprite takes, or None. A Commander's or a Veteran's is the plain variant's."""
+    base = re.sub(r'_(commander|veteran)', '', name)
+    for p in ((f'body/{base}.png',) if body else (f'{name}.png', f'body/{base}.png')):
+        if os.path.exists(os.path.join(WEAPONS, p)):
+            return os.path.join(WEAPONS, p)
+    return None
+
+
+def arm(im, path):
+    """Lay a sprite's weapon over it. In a whole company figure the head stays in front (it does in the game, where
+    the head is a layer over the body): its render beside the master, <name>.head.png, says where the head is."""
+    name = os.path.splitext(os.path.basename(path))[0]
+    folder = os.path.basename(os.path.dirname(path))
+    if folder == 'heads':
+        return im
+    w = weapon_of(name, body=folder == 'layers')
+    if not w:
+        return im
+    lay = Image.open(w).convert('RGBA').resize(im.size, Image.LANCZOS)
+    head = path[:-4] + '.head.png'
+    if os.path.exists(head):
+        keep = ImageChops.invert(Image.open(head).convert('RGBA').getchannel('A').resize(im.size, Image.LANCZOS))
+        lay.putalpha(ImageChops.multiply(lay.getchannel('A'), keep))
+    im.alpha_composite(lay)
+    return im
+
+
 def ship(paths, out, px=SHIP_PX, quality=90):
     os.makedirs(out, exist_ok=True)
     for p in paths:
+        if p.endswith('.head.png'):
+            continue
         if p.endswith('.json'):     # a manifest travels with its sprites (heads/looks.json)
             shutil.copy(p, os.path.join(out, os.path.basename(p)))
             print(os.path.join(out, os.path.basename(p)))
             continue
-        im = load(p).resize((px, px), Image.LANCZOS)
+        im = arm(load(p).resize((px, px), Image.LANCZOS), p)
         name = os.path.splitext(os.path.basename(p))[0]
         dst = os.path.join(out, name + '.webp')
         im.save(dst, 'WEBP', quality=quality, method=6, exact=True)

@@ -1,0 +1,12 @@
+partdown 2
+part "shield boss" {
+  material "PLA"
+  color "#8a8f98"
+  made by print
+  body = sculpt([
+    ball([0, -26, 145.6], d: [170, 30, 170]),
+    ball([0, -34, 145.6], d: [118, 85, 118], blend: 6),
+    ball([0, -78, 145.6], d: [30, 22, 30], blend: 4),
+    raise(ball([25, -70, 165.6], d: 50), by: -3, rough: 30, blend: 20)
+  ], blend: 4, detail: 2)
+}

@@ -34,6 +34,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, 'assets')]
 import bpy  # noqa: E402
 from gb import face as F, looks as LK, rig  # noqa: E402
 
+COMPANY = ('fighter', 'ranger', 'cleric', 'acolyte')
 REV_RIM = (0.72, 0.45, 1.0)   # a revenant is back-lit in blight violet
 
 
@@ -174,6 +175,14 @@ def main():
         t = time.time()
         rig.render(path)
         print(f'[render] {name}{a.suffix}: {time.time() - t:.1f}s -> {os.path.relpath(path)}', flush=True)
+        if hasattr(mod, 'add_head') and head_objects() and not a.portrait and name.split('_')[0] in COMPANY:
+            # where the head stands, for art/tools/post.py: the kept weapon goes over the body and behind the head
+            hs = set(head_objects())
+            for ob in bpy.context.scene.objects:
+                ob.is_holdout = ob not in hs
+            head_border(hs)
+            bpy.context.scene.cycles.samples = 16
+            rig.render(path[:-4] + '.head.png')
         if a.blend:
             bpy.ops.wm.save_as_mainfile(filepath=path[:-4] + '.blend')
 

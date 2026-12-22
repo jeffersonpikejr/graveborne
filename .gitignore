@@ -5,3 +5,6 @@ art/renders/
 *.blend1
 .bvenv/
 __pycache__/
+# 3D Builds exports (reproducible from art/builds/*/*.part.txt) and the local path of its command
+art/builds/.stl/
+art/builds/.cad
