@@ -47,7 +47,7 @@ for _f, _sex in (('m', 'male'), ('f', 'female')):
     VARIANTS[f'foe_brigand_captain_1_{_f}'] = dict(sex=_sex, n=1, tag='captain')
 
 FAMILY = 'brigand'
-SWORD_DIR = (0.16, -0.72, 0.67)         # how the low right fist is turned (its picture's grip runs this way)
+GRIP_DIR = (0.16, -0.72, 0.67)         # how the low right fist is turned (its picture's grip runs this way)
 
 
 # ------------------------------------------------------------------------------------------------ the brigand kit
@@ -58,13 +58,11 @@ def materials():
                          patches=(0.11, 0.1, (PAL['dun'], PAL['slate'], '#5b4a33'))),
         shirt=G.cloth('brigand_shirt', color='#8a7a58', blood=0.25, mud=1.4, grime=0.7, seed=32),
         breeches=G.cloth('brigand_breeches', color=PAL['umber'], blood=0.15, mud=2.0, grime=0.7, seed=37),
-        wraps=G.cloth('brigand_wraps', color=PAL['dun'], blood=0.05, mud=2.8, grime=0.8, seed=39),
+        wraps=G.cloth('brigand_wraps', color='#81765f', blood=0.05, mud=2.8, grime=0.8, seed=39),
         rag=G.cloth('ochre_rag', color=PAL['ochre'], blood=0.3, mud=0.5, grime=0.75, seed=57),
         raw=G.leather('raw_leather', color=PAL['raw'], scuff_c='#a07d56', blood=0.2, mud=1.4, seed=43),
         shoes=G.leather('turnshoes', color='#5a4230', mud=2.8, seed=12),
         iron=G.steel('brigand_iron', color='#4b4642', rust=1.25, blood=0.35, grime=0.9, seed=61, edge=0.4, dents=0.8),
-        blade=G.steel('brigand_blade', color='#7d8083', rough=0.3, rust=0.55, blood=0.85, grime=0.6, seed=8,
-                      dents=0.3),
         wood=G.wood('brigand_wood', color='#4a3a2a', seed=48),
     )
 
@@ -89,12 +87,11 @@ def pose(sex, tag=None):
         ax = (hi - lo) / np.linalg.norm(hi - lo)
         fr.reach('r', lo, pole=(-0.6, 0.4, -1.0), grip=ax)
         fr.reach('l', hi, pole=(0.7, 0.3, -1.0), grip=ax)
-        fr.axe_axis = ax         # (the line through his two fists)
     else:
         fr.reach('l', (sh_l[0] - 0.02, sh_l[1] - 0.33 * hf, sh_l[2] - 0.34 * hf), pole=(0.6, 0.2, -1.0),
                  grip=np.array((1.0, 0.0, 0.0), np.float32))
         fr.reach('r', (sh_r[0] - 0.02, sh_r[1] - 0.16 * hf, 0.94 * hf), pole=(-0.6, 0.5, -1.0),
-                 grip=np.array(SWORD_DIR, np.float32) / np.linalg.norm(SWORD_DIR))
+                 grip=np.array(GRIP_DIR, np.float32) / np.linalg.norm(GRIP_DIR))
     return fr
 
 
@@ -121,6 +118,7 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     dun = G.cloth('brigand_dun', color='#5c4a35', blood=0.25, mud=1.6, grime=0.8, seed=33)
     slate = G.cloth('brigand_slate', color='#5d6b75', blood=0.3, mud=1.4, grime=0.8, seed=34)
     thread = G.leather('brigand_thread', color='#2a2119', scuff_c='#4a3c2c', mud=0.6, seed=35)
+    dark = G.leather('brigand_dark_leather', color='#4d3624', scuff_c='#8a6a48', blood=0.25, mud=1.2, seed=36)
     kind = '_cap' if cap else '_hard' if hard else ''
     arms = '_cap' if cap else ''            # the Captain's arms are elsewhere: what's on them is built again
     parts = []
@@ -132,18 +130,20 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     parts.append(S('breeches', 0.008, 0.003, '#4a3f30').add(*W.breeches(seed=3)).mesh(mt['breeches']))
     parts.append(S('wraps', 0.003, 0.0026, '#655c4b').add(*W.leg_wraps(seed=5)).mesh(mt['wraps']))
     parts.append(S('shoes', 0.004, 0.0026, '#5a4230').add(*W.turnshoes(seed=2)).mesh(mt['shoes']))
+    parts.append(S('garters', 0.002, 0.002, '#2a2119').add(*W.garters()).mesh(thread))
 
     # ---------------------------------------------------------------- the quilted gambeson, its skirt split and torn
     wdef = 0.0 if sex == 'male' else 0.02
     zb = (1.03 + 1.2 * wdef) * hf
-    gm = S('gambeson' + arms, 0.005, 0.0028, '#6c6145')
-    gm.add(W.core(), *W.quilted_trunk(0.013))
+    gm = S('gambeson' + arms, 0.004, 0.0032, '#6c6145')
+    slim = cap or sex == 'female'
+    gm.add(W.core(), *W.quilted_trunk(0.009 if slim else 0.012, thick=0.026 if slim else 0.03))
     ends = (0.55, 0.55) if cap else (0.55, 0.8)
     for side, end in zip('rl', ends):
-        gm.add(*W.sleeve(side, (0.017, 0.019, 0.018, 0.017), end=end, seed=4))
+        gm.add(*W.sleeve(side, (0.013, 0.014, 0.014, 0.014) if slim else (0.016, 0.018, 0.017, 0.016), end=end, seed=4))
     gm.add(W.armhole('l'))
-    gm.add(*W.skirt(0.72, ((-84.0, -4.0), (4.0, 84.0), (96.0, 176.0), (184.0, 264.0)), clear=0.016, tatter=0.08, bind=0.02, seed=6))
-    rn = fr.f['neck'] + 0.034               # the standing collar, open at the throat
+    gm.add(*W.skirt(0.755 if cap else 0.73, ((-84.0, -4.0), (4.0, 84.0), (96.0, 176.0), (184.0, 264.0)), clear=0.008 if slim else 0.013, flare=0.018 if slim else 0.035, thick=0.018 if slim else 0.022, n=34, tatter=0.09, bind=0.02, seed=6))
+    rn = fr.f['neck'] + 0.052               # the standing collar, open at the throat
     gm.add(PD.group([FM.ring(1.535 * hf, rn, rn * 0.98, 0.085, 0.024, -62, 242, n=18, wave=lambda a: 0.02 * math.sin(math.radians(a))),
                      FM.ring(1.572 * hf, rn + 0.004, rn + 0.002, 0.02, 0.026, -60, 240, n=18, wave=lambda a: 0.022 * math.sin(math.radians(a)), blend=0.003)], **W.seat('upper')))
     parts.append(gm.mesh(quilt))
@@ -152,7 +152,6 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     u = (lambda x, z: (x, z * hf))
     p1 = [u(0.03, 1.3), u(0.11, 1.285), u(0.17, 1.31), u(0.165, 1.44), u(0.1, 1.462), u(0.045, 1.43)]
     p2 = [u(-0.17, 1.1), u(-0.075, 1.085), u(-0.06, 1.2), u(-0.155, 1.215)]
-    p3 = [u(-0.16, 0.79), u(-0.07, 0.775), u(-0.065, 0.9), u(-0.15, 0.905)]
     th = S('thread' + kind, 0.001, 0.0018, '#2a2119')
     if not cap:
         parts.append(S('patch_slate').add(W.trunk_patch(p1, 0.019)).mesh(slate))
@@ -180,26 +179,26 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
         p, nn = W.on(a, zb + dz * hf, 0.058)
         lt.add(FM.pouch(p, a + 90.0, 0.088 * w, 0.1 * w, 0.05, blend=0.002))
     p, nn = W.on(-172.0, zb - 0.02, 0.03)
+    if cap:                                 # his belt is studded
+        riv += [W.on(q, zb, 0.034)[0] for q in (-152.0, -138.0, -124.0, -56.0, -42.0, -28.0)]
     if not cap:                             # over the right shoulder to the left hip, a satchel hung on it
         bal, path = W.strap_over('r', 78.0, 0.03, 0.044)
         lt.add(*bal)
         riv += [q + Vector((0.0, -0.008, 0.0)) for q in path[2:6]]
         q = path[4]
         ir.add(FB.buckle(q + Vector((0, -0.009, 0)), -6.0, 0.05, 0.05, pitch=-8.0))
-        p, nn = W.on(22.0, zb - 0.06 * hf, 0.085)
-        lt.add(FM.pouch(p, 112.0, 0.16, 0.15, 0.065, blend=0.002))
+        p, nn = W.on(14.0, zb - 0.09 * hf, 0.05)
+        parts.append(S('satchel', 0.002, 0.0026, '#4d3624').add(FM.pouch(p, 104.0, 0.13, 0.14, 0.055)).mesh(dark))
     hide, lace = W.bracer('r', 0.52, 0.96)
     lt.add(hide)
     th.add(lace)
-    if hard:                                # an iron shoulder off a dead man
-        pl, rv = W.spaulder('r', 1.03, 3)
-        ir.add(pl)
+    if hard:                                # an iron shoulder off a dead man, four lames of it left
+        pl, rv = W.spaulder('r', 1.04, step=0.007, grow=0.038)
+        parts.append(S('shoulder_hard', 0.0015, 0.0024, '#4b4642').add(pl, FM.rivets(rv, 0.0125, blend=0.001)).mesh(mt['iron']))
+    elif not cap:                           # or a boot's worth of dark leather cut into one, in tongues (the Captain's pelt hides his)
+        pl, rv = W.spaulder('r', 1.0, (56.0, 84.0, 110.0), step=0.008, lip=0.013, grow=0.036, scallop=0.012, crest=False)
+        parts.append(S('shoulder', 0.002, 0.0024, '#4d3624').add(pl).mesh(dark))
         riv += rv
-    else:                                   # a boot's worth of raw leather cut into one
-        pl, rv = W.spaulder('r', 0.98, 2, roll=0.013)
-        lt.add(pl)
-        riv += rv[:4:2] if cap else rv
-    lt.add(*W.garters())
     if cap:
         hide, lace = W.bracer('l', 0.52, 0.96)
         lt.add(hide)
@@ -216,8 +215,8 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     if hard or cap:                         # mail under the gambeson: at its hem and down the forearms
         maille = G.maille('brigand_mail', color='#5a5b5c', rust=0.7, blood=0.2, seed=24)
         ml = S('mail' + arms, 0.006, 0.003, '#48494a')
-        ml.add(*W.hang([10.0 * k for k in range(36)], 1.0 * hf, 0.63 * hf, 0.01, space='lower', closed=True, flare=0.035, fold=0.007, thick=0.014, seed=9, over=2.1, blend=0.012,
-                       jag=0.006)[0])
+        ml.add(*W.hang([10.0 * k for k in range(36)], 1.0 * hf, (0.665 if cap else 0.64) * hf, 0.006 if slim else 0.01, space='lower', closed=True, flare=0.022 if slim else 0.035, fold=0.004, thick=0.014, seed=9, over=2.6, blend=0.014,
+                       jag=0.012)[0])
         for side in 'lr':
             sh, el, wr = W.arm(side)
             L = (wr - el).length
@@ -277,11 +276,15 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     return fig
 
 
+def lerp_u(a, b, t):
+    return a + (b - a) * t
+
+
 def captain(W, S, mt, seed):
     """What marks the leader: a pelt over a torn cloak, and the standard lashed to the back with what was taken."""
     fr, hf = W.fr, W.hf
-    wool = G.cloth('captain_cloak', color='#4a3f30', blood=0.25, mud=2.0, grime=0.8, seed=15)
-    fur = G.hair('captain_fur', '#6a5844', seed=16, flow='down')
+    wool = G.cloth('captain_cloak', color='#43372a', blood=0.25, mud=2.0, grime=0.8, seed=15)
+    fur = G.hair('captain_fur', '#54453a', seed=16, flow='down')
     slate = G.paint_over_steel('kettle_slate', paint='#64727c', steel_color='#5a5d60', chip=0.55, seed=10)
     bone = G.cloth('bone', color='#b9ae95', blood=0.15, mud=0.0, grime=0.9, kind='bone', seed=11)
     oxblood = G.cloth('company_rag', color='#551714', blood=0.15, mud=0.0, grime=0.6, seed=12)
@@ -290,22 +293,33 @@ def captain(W, S, mt, seed):
     oy = float(fr.joints['sh_l'][1] + fr.joints['sh_r'][1]) / 2.0 + 0.02
     oy_nk = float(fr.from_upper(np.array((0.0, 0.01, 1.53 * hf), np.float32))[1])
 
-    # ---------------------------------------------------------------- the cloak, from the shoulders to the calves
-    cl, at = W.hang([2.0 + 5.5 * k for k in range(33)], 1.44 * hf, 0.4 * hf, 0.035, space='world', oy=oy, rows=10, flare=0.2, fold=0.028, fold0=0.3, per=5.0,
-                    thick=0.022, tatter=0.14, seed=5, over=1.8)
-    parts.append(S('cloak', 0.01, 0.003, '#3d3428').add(*cl).mesh(wool))
+    # ---------------------------------------------------------------- the cloak: hung wide behind him to the calves, torn
+    back = [W.on(90.0, z * hf, 0.035, 'world')[0] for z in (1.36, 1.2, 1.0, 0.9)]
+    ys, yh = back[0].y, max(p.y for p in back[1:])
+    cl = [FM.cloth(0.54, 1.12 * hf, folds=5, depth=0.042, thick=0.02, tatter=0.17, bulge=-0.01, flare=1.72, seed=5, rips=2, lean=0.03, arc=-0.06,
+                   at=(0.0, max(ys, yh - 0.03 * hf) + 0.012, 1.42 * hf), turn=(4.0, 0.0, 0.0))]
+    parts.append(S('cloak', 0.012, 0.0036, '#3d3428').add(*cl).mesh(wool))
 
     # ---------------------------------------------------------------- the pelt: rows of locks, the lowest first
-    base, on = W.hang([12.0 * k for k in range(30)], 1.55 * hf, 1.375 * hf, 0.04, space='world', oy=oy_nk, rows=6, closed=True, flare=0.02, fold=0.012, thick=0.03,
-                      collar=(0.1 * fr.head_scale + 0.024, 0.42), seed=4, over=1.7)
-    fu = S('pelt', 0.008, 0.003, '#4b3d2e').add(*base)
-    for i, (z, L, d, m) in enumerate(((1.38, 0.1, 0.03, 46), (1.408, 0.095, 0.03, 44), (1.44, 0.088, 0.029, 40), (1.475, 0.08, 0.028, 34), (1.51, 0.07, 0.026, 28), (1.542, 0.055, 0.023, 22))):
-        fu.add(*FB.tufts([on(360.0 * (k + 0.5 * (i % 2)) / m, z * hf, 0.0) for k in range(m)], L, d, seed=i, curl=0.45, down=0.66 + 0.06 * i))
+    def up(a):                              # it rides up before the breast, where it is tied
+        return 0.05 * hf * max(0.0, -math.sin(math.radians(a))) ** 2.0
+    base, on = W.hang([12.0 * k for k in range(30)], 1.55 * hf, 1.375 * hf, 0.036, space='world', oy=oy_nk, rows=6, closed=True, flare=0.012, fold=0.012, thick=0.03,
+                      collar=(0.1 * fr.head_scale + 0.024, 0.42), seed=4, over=1.7, hem=up)
+    fu = S('pelt', 0.006, 0.0028, '#4b3d2e').add(*base)
+    for i, (z, L, d, m) in enumerate(((1.378, 0.115, 0.024, 58), (1.402, 0.1, 0.023, 56), (1.428, 0.092, 0.023, 52), (1.456, 0.086, 0.022, 48), (1.484, 0.078, 0.022, 42), (1.512, 0.066, 0.02, 36), (1.542, 0.05, 0.019, 28))):
+        fu.add(*FB.tufts([on(q, z * hf + up(q) * (1.55 - z) / 0.17, 0.0) for q in (360.0 * (k + 0.5 * (i % 2)) / m for k in range(m))], L, d, seed=i, curl=0.5, down=0.68 + 0.05 * i, blend=0.003))
+    # the beast's forelegs, tied across his breast and hanging
+    for s_, a0, z1 in ((-1.0, -112.0, 1.19), (1.0, -66.0, 1.1)):
+        q = [on(a0, 1.5 * hf, 0.0)[0]] + [W.on(a0 - s_ * 8.0 * k, lerp_u(1.42, z1, k / 3.0) * hf, 0.066 - 0.004 * k, 'world')[0] for k in range(4)]
+        fu.add(PD.group([FB.limb(q, [(0.066, 0.05, 0.05), (0.06, 0.044, 0.05), (0.05, 0.038, 0.05), (0.04, 0.034, 0.04), (0.046, 0.04, 0.04)], blend=0.006),
+                         *FB.tufts([(q[2].lerp(q[3], t) + Vector((sd * 0.018, -0.008, 0.0)), Vector((sd, -0.7, 0.0))) for t in (0.0, 0.4, 0.8) for sd in (-1.0, 1.0)], 0.05, 0.017, seed=30, curl=0.3, down=0.85),
+                         PD.ball(tuple(q[4] + Vector((0, -0.004, -0.016))), (0.056, 0.048, 0.05), blend=0.008),
+                         *[PD.ball(tuple(q[4] + Vector((x, -0.016, -0.036 - 0.004 * (abs(x) < 0.012)))), (0.017, 0.022, 0.026), blend=0.003) for x in (-0.021, -0.007, 0.007, 0.021)]], blend=0.004))
     parts.append(fu.mesh(fur))
 
     # ---------------------------------------------------------------- the standard on the back
-    yb = at(90.0, 1.1 * hf, 0.03)[0].y
-    foot, tip = Vector((0.03, yb + 0.03, 0.9 * hf)), Vector((0.05, yb + 0.09, min(2.28 * hf, 2.1)))
+    yb = yh + 0.045                         # clear of the cloak
+    foot, tip = Vector((0.03, yb + 0.03, 0.9 * hf)), Vector((0.05, yb + 0.09, min(2.24 * hf, 2.06)))
     up = (tip - foot).normalized()
     side = (Vector((1, 0, 0)) - up * up.x).normalized()
     fwd = up.cross(side)
@@ -320,13 +334,13 @@ def captain(W, S, mt, seed):
     parts.append(pole.mesh(mt['wood']))
 
     # its tip: a skull on the pole, tipped back to stare down at you
-    R = A.frame(up, back=tuple(fwd)).to_3x3() @ Matrix.Rotation(math.radians(-14.0), 3, 'X')
+    R = A.frame(up, back=tuple(fwd)).to_3x3() @ Matrix.Rotation(math.radians(-32.0), 3, 'X')
     turn = tuple(math.degrees(a) for a in R.to_euler('XYZ'))
     bn = S('std_bone', 0.004, 0.0018, '#b9ae95')
     bn.add(PD.group([
         PD.ball((0, 0.012, 0.03), (0.122, 0.146, 0.116)), PD.ball((0, -0.03, 0.044), (0.106, 0.07, 0.07), blend=0.02),     # the cranium, the brow
         PD.ball((0.034, -0.046, 0.004), (0.036, 0.03, 0.024), pair=True, blend=0.012), PD.ball((0, -0.046, -0.02), (0.062, 0.05, 0.05), blend=0.014),
-        FB.limb([(-0.045, -0.05, 0.036), (-0.018, -0.068, 0.034), (0.018, -0.068, 0.034), (0.045, -0.05, 0.036)], [0.018, 0.02, 0.02, 0.018], blend=0.008),
+        FB.limb([(-0.045, -0.048, 0.034), (-0.018, -0.062, 0.031), (0.018, -0.062, 0.031), (0.045, -0.048, 0.034)], [0.015, 0.017, 0.017, 0.015], blend=0.014),
         PD.cut(PD.ball((0.024, -0.072, 0.014), (0.034, 0.05, 0.032), turn=(0, 14, 0)), blend=0.004), PD.cut(PD.ball((-0.024, -0.072, 0.014), (0.034, 0.05, 0.032), turn=(0, -14, 0)), blend=0.004),
         PD.cut(PD.slab([(-0.009, -0.016), (0.009, -0.016), (0.0, 0.006)], 0.05, on='xz', at=(0, -0.075, 0)), blend=0.002),
         PD.group([FB.limb([(-0.044, 0.008, -0.012), (-0.036, -0.026, -0.046), (0.0, -0.057, -0.06), (0.036, -0.026, -0.046), (0.044, 0.008, -0.012)], [0.014, 0.02, 0.027, 0.02, 0.014])], blend=0.004),

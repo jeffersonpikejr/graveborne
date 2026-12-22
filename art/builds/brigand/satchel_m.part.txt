@@ -1,0 +1,13 @@
+partdown 2
+part "satchel m" {
+  material "PLA"
+  color "#4d3624"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-59.8, -70], [59.8, -70], [65, 70], [-65, 70]], corner: 14), 55, on: xz, round: 38.5),
+    slab(polygon([[-68.25, 7], [0, -17.5], [68.25, 7], [68.25, 78.4], [-68.25, 78.4]], corner: 10), 67.1, on: xz, round: 27.5, blend: 1.5),
+    ball([0, -35.2, -1.4], d: 14, blend: 1)
+  ], at: [243.31, 60.66, 905], turn: [0.00 deg, 0.00 deg, 104.00 deg])
+  ], blend: 2, detail: 2.6)
+}

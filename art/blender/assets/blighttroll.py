@@ -121,15 +121,18 @@ def great_hand(size, thumb, curl=1.0):
     fl = [PD.ball((0, 0.004 * k, 0.052 * k), (0.098 * k, 0.046 * k, 0.108 * k)), PD.limb([(0, 0, -0.02 * k), (0, 0, 0.03 * k)], [(0.068 * k, 0.056 * k, 0.03 * k), (0.082 * k, 0.05 * k, 0.03 * k)]),
           PD.ball((0.03 * k * thumb, -0.018 * k, 0.03 * k), (0.045 * k, 0.034 * k, 0.06 * k))]
     nl = []
-    for i, (x, L, sp) in enumerate(((-0.036, 0.06, -0.16), (-0.012, 0.072, -0.05), (0.0125, 0.075, 0.05), (0.036, 0.068, 0.16))):
-        x, sp = x * thumb, sp * thumb
-        p = [np.array((x, 0.006, 0.086)), np.array((x + sp * L * 0.5, -0.004 * curl, 0.086 + L * 0.5)), np.array((x + sp * L * 0.8, -0.03 * curl, 0.086 + L * 0.86)), np.array((x + sp * L * 0.9, -0.056 * curl, 0.086 + L * 0.94))]
-        fl.append(PD.limb([tuple(q * k) for q in p], [0.028 * k, 0.026 * k, 0.0245 * k, 0.019 * k], blend=0.004))
-        fl += [PD.ball(tuple((p[0] + (0, 0.008, 0.002)) * k), 0.028 * k, blend=0.008), PD.ball(tuple((p[1] + (0, 0.004, 0.0)) * k), 0.0275 * k, blend=0.006),
-               PD.raise_(PD.limb([tuple((p[1] + (dx, 0.013, 0.001)) * k) for dx in (-0.009, 0.0, 0.009)], 0.005 * k), by=-0.003 * k, blend=0.004)]
+    for i, (x, L, sp, cu) in enumerate(((-0.038, 0.064, -0.5, 1.15), (-0.0135, 0.08, -0.17, 0.9), (0.0125, 0.084, 0.13, 1.0), (0.037, 0.074, 0.42, 0.8))):
+        x, sp, cu = x * thumb, sp * thumb, cu * curl
+        p = [np.array((x, 0.007, 0.084)), np.array((x + sp * L * 0.5, 0.006 * cu, 0.084 + L * 0.52)), np.array((x + sp * L * 0.86, -0.016 * cu, 0.084 + L * 0.94)), np.array((x + sp * L * 1.02, -0.044 * cu, 0.084 + L * 1.12))]
+        fl += [PD.limb([tuple(p[0] * k), tuple((p[0] * 0.5 + p[1] * 0.5 + (0, 0.002, 0)) * k), tuple(p[1] * k)], [0.0275 * k, 0.0235 * k, 0.0265 * k], blend=0.004),
+               PD.limb([tuple(p[1] * k), tuple((p[1] * 0.5 + p[2] * 0.5 + (0, 0.002, 0)) * k), tuple(p[2] * k)], [0.0265 * k, 0.0215 * k, 0.0245 * k], blend=0.003),
+               PD.limb([tuple(p[2] * k), tuple(p[3] * k)], [0.0235 * k, 0.0175 * k], blend=0.003)]
+        fl += [PD.ball(tuple((p[0] + (0, 0.009, 0.0)) * k), (0.029 * k, 0.026 * k, 0.03 * k), blend=0.007), PD.ball(tuple((p[1] + (0, 0.0055, 0.0)) * k), 0.0265 * k, blend=0.005), PD.ball(tuple((p[2] + (0, 0.004, 0.0)) * k), 0.0235 * k, blend=0.005)]
+        fl += [PD.raise_(PD.limb([tuple((p[j] + (dx, 0.0165, o_)) * k) for dx in (-0.01, 0.0, 0.01)], 0.005 * k), by=-0.003 * k, blend=0.004) for j in (1, 2) for o_ in (-0.004, 0.005)]
+        fl.append(PD.limb([tuple((p[0] + (0, 0.013, -0.004)) * k), tuple((np.array((x * 0.5, 0.027, 0.03))) * k)], [0.012 * k, 0.007 * k], blend=0.008))       # the cord to each knuckle
         d = FB.unit(p[3] - p[2])
-        nl.append(PD.limb([tuple((p[3] + (0, 0.0055, 0.004)) * k), tuple((p[3] + d * 0.013 + (0, 0.002, 0.0045)) * k), tuple((p[3] + d * 0.022 + (0, 0, 0.0025)) * k)], [0.0145 * k, 0.012 * k, 0.006 * k]))
-    t = [np.array((0.034 * thumb, -0.006, 0.02)), np.array((0.058 * thumb, -0.024, 0.048)), np.array((0.062 * thumb, -0.042, 0.082))]
+        nl.append(PD.limb([tuple((p[3] + (0, 0.005, 0.002)) * k), tuple((p[3] + d * 0.015 + (0, 0.004, 0.002)) * k), tuple((p[3] + d * 0.032 + (0, -0.001, 0.0)) * k)], [0.0165 * k, 0.013 * k, 0.005 * k]))
+    t = [np.array((0.034 * thumb, -0.006, 0.02)), np.array((0.066 * thumb, -0.014, 0.046)), np.array((0.08 * thumb, -0.036, 0.08))]
     fl.append(PD.limb([tuple(q * k) for q in t], [0.036 * k, 0.03 * k, 0.022 * k], blend=0.006))
     nl.append(PD.limb([tuple((t[2] + (0.004 * thumb, 0.0, 0.006)) * k), tuple((t[2] + (0.006 * thumb, -0.005, 0.02)) * k)], [0.015 * k, 0.007 * k]))
     return fl, nl
@@ -209,7 +212,7 @@ def build(v, seed=7, turn=None, look=None, head=True):
     bend = fr.spine[0]
 
     hide = G.skin(f'troll_hide{n}', sd['hide'], windburn=0.0, dirt=0.7, rot=1.0, seed=seed)
-    kiltm = G.leather('troll_kilt', color='#4a3a2a', mud=1.4, seed=seed + 1)
+    kiltm = G.leather('troll_kilt', color='#33271c', scuff_c='#5c4a36', mud=0.9, seed=seed + 1)
     furm = G.hair('troll_fur', '#4b4636', seed=seed + 2)
     ropem = G.cloth('troll_rope', color='#7a6d58', blood=0.1, mud=0.8, grime=0.7, seed=61)
     iron = G.steel('troll_iron', color='#4a4540', rust=1.2, blood=0.4, seed=seed + 3, edge=0.6, scratch=0.5, dirt=0.7, dents=1.0)
@@ -338,10 +341,10 @@ def build(v, seed=7, turn=None, look=None, head=True):
 
     # ---------------------------------------------------------------- hands: the left hanging like a shovel, the right a fist on nothing
     hk = (fr.ratio('hand', 0) + fr.ratio('hand', 1)) / 2
-    d = FB.unit(FB.unit(np.asarray(J['wr_l']) - J['el_l']) + FB._v(0.25, -0.05, -0.55))
-    palm = FB.unit(FB._v(-0.55, 0.8, -0.1))
+    d = FB.unit(FB.unit(np.asarray(J['wr_l']) - J['el_l']) * 0.55 + FB._v(-0.06, -0.62, -0.5))
+    palm = FB.unit(FB._v(-0.18, 0.55, -0.8))
     x = np.cross(-(palm - d * float(palm @ d)), d)
-    fl, nl = great_hand(hk * 1.0, 1.0 if x[0] < 0 else -1.0)
+    fl, nl = great_hand(hk * 1.04, 1.0 if x[0] < 0 else -1.0)
     o = FM.hand_frame(tuple(J['wr_l']), Vector(d), None, Vector(palm))
     hands.add(PD.group(fl, blend=0.012, **o))
     nails.add(PD.group(nl, blend=0.001, **o))
@@ -365,7 +368,8 @@ def build(v, seed=7, turn=None, look=None, head=True):
         for k in range(cols):
             a = 2 * math.pi * (k + 0.5 * layer) / cols
             dirn = np.array((math.cos(a), math.sin(a), 0.0), np.float32)
-            bot = low + 0.045 * math.sin(a * 5 + seed) + rn2.uniform(-0.03, 0.03) + 0.06 * abs(math.cos(a)) ** 2
+            ride = max(math.exp(-(((a - math.radians(c_) + math.pi) % (2 * math.pi) - math.pi) / 0.42) ** 2) for c_ in (-38.0, -142.0))
+            bot = low + (0.13 - 0.05 * layer) * ride + 0.045 * math.sin(a * 5 + seed) + rn2.uniform(-0.03, 0.03) + 0.06 * abs(math.cos(a)) ** 2
             if layer and rn2.random() < 0.12:
                 bot += 0.06
             zs = np.linspace(ztop, bot, 6)
@@ -456,14 +460,14 @@ def build(v, seed=7, turn=None, look=None, head=True):
 
     def region(P_, N_):
         q = fr.to_upper(P_)
-        nape = np.exp(-(q[:, 0] / 0.1) ** 2) * np.clip((q[:, 2] - 1.4) / 0.08, 0, 1) * (q[:, 1] > -0.03)
-        top = 0.5 * np.clip((q[:, 2] - 1.42) / 0.06, 0, 1) * (N_[:, 2] > 0.3) * np.clip((nz(P_, 5.0) - 0.52) / 0.06, 0, 1)
+        nape = np.exp(-(q[:, 0] / 0.13) ** 2) * np.clip((q[:, 2] - 1.4) / 0.08, 0, 1) * (q[:, 1] > -0.03)
+        top = 0.3 * np.clip((q[:, 2] - 1.42) / 0.06, 0, 1) * (N_[:, 2] > 0.3) * np.clip((nz(P_, 5.0) - 0.57) / 0.1, 0, 1) * np.clip((0.4 - np.abs(q[:, 0])) / 0.1, 0, 1)
         hd = np.linalg.norm(P_ - np.array(H.translation, np.float32), axis=1) > 0.1
         return np.clip(np.maximum(nape, top), 0, 1) * hd * (q[:, 1] > -0.075) * (q[:, 2] > 1.38)
 
     def flow(P_, N_):
         return np.stack((P_[:, 0] * 4.0, np.full(len(P_), -0.7), np.full(len(P_), -0.6)), 1).astype(np.float32)
-    c1, g1 = FB.pelt(B, ((-0.5, -0.45, 0.8), (0.5, 0.2, 1.25)), region, flow, seed=seed + 8, spacing=0.021, length=(0.08, 0.16), width=(0.0115, 0.018), lift=(0.02, 0.05), n=26000, most=560, under=False)
+    c1, g1 = FB.pelt(B, ((-0.5, -0.45, 0.8), (0.5, 0.2, 1.25)), region, flow, seed=seed + 8, spacing=0.021, length=(0.11, 0.21), width=(0.012, 0.019), lift=(0.016, 0.045), n=26000, most=560, under=False, part=(0.3, 0.9))
     mn = S('mane', 0.004, 0.005, '#4a4034')
     mn.add(*(c1 + g1))
     parts.append(mn.mesh(furm, wear=0.01))

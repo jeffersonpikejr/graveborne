@@ -1,0 +1,10 @@
+partdown 2
+part "ashfire heart" {
+  material "PLA"
+  color "#8a45e0"
+  made by print
+  body = sculpt([
+    ball([0, 0, 0], d: 26),
+    limb([[0, 0, 4], [2, 0, 22], [-1, 0, 46]], d: [21, 12, 3], blend: 6)
+  ], blend: 0.8, detail: 1.5)
+}

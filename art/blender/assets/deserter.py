@@ -95,7 +95,7 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
         L = (c - b).length
         jk.add(PD.group([FM.ring(L * 0.93, q, q, 0.022, 0.018, n=14, blend=0.004)], **FM.seat(b, c - b)))
     jk.add(*W.skirt(0.79, ((-84, 84), (96, 264)), clear=0.014, tatter=0.05, bind=0.018, seed=16))
-    rn = fr.f['neck'] + 0.032
+    rn = fr.f['neck'] + 0.05
     jk.add(PD.group([FM.ring(1.535 * hf, rn, rn, 0.075, 0.026, -66, 246, n=18, wave=lambda a: 0.02 * math.sin(math.radians(a))),
                      FM.ring(1.565 * hf, rn + 0.005, rn + 0.004, 0.026, 0.03, -64, 244, n=18, wave=lambda a: 0.024 * math.sin(math.radians(a)), blend=0.003)], **W.seat('upper')))
     parts.append(jk.mesh(mt['stained']))
@@ -104,16 +104,19 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     wdef = 0.0 if sex == 'male' else 0.02
     zb = (1.04 + 1.3 * wdef) * hf
     tb = S('tabard', 0.004, 0.0026, '#56626b')
-    fronts, backs, at = W.tabard(0.175 * hf / 1.0, 0.71, 0.032, belt=(zb, 0.024), seed=3)
-    zc = 1.262 * hf
+    fronts, backs, at = W.tabard(0.188 * hf, 0.7, 0.032, belt=(zb, 0.024), tatter=0.12, seed=3)
+    zc = 1.232 * hf
     yc = at(0.0, zc).y
     hole = PD.cut(PD.slab([(x * 1.12, z * 1.12) for x, z in CROWN], 0.07, on='xz', at=(0.0, yc + 0.012, zc)), blend=0.002)
     fray = [FB.limb([at(dx, zc + dz, lift=-0.007), at(dx + ex, zc + dz + ez, lift=0.0), at(dx + 1.6 * ex, zc + dz + 2.1 * ez, lift=0.004)], [0.009, 0.007, 0.004], blend=0.002)
             for dx, dz, ex, ez in ((-0.05, 0.022, 0.008, -0.02), (0.034, 0.03, 0.002, -0.026), (0.064, -0.034, -0.018, -0.004), (-0.02, -0.062, 0.004, 0.02))]
     tb.add(PD.group([PD.group(fronts, blend=0.006), hole, *fray], blend=0.002, **W.seat('lower')), PD.group(backs, blend=0.006, **W.seat('lower')))
-    q = 0.074                               # the neck's edge, turned under
-    tb.add(PD.group([FB.limb([at(x, (1.42 - 0.045 * (x / 0.078) ** 2) * hf, lift=-0.004) for x in (-q, -0.052, -0.026, 0.0, 0.026, 0.052, q)], 0.017, blend=0.004)], **W.seat('lower')))
+    q = 0.07                                # the neck's edge, turned under
+    tb.add(PD.group([FB.limb([at(x, (1.43 + 0.05 * (x / 0.074) ** 2) * hf, lift=-0.004) for x in (-q, -0.05, -0.026, 0.0, 0.026, 0.05, q)], 0.017, blend=0.004)], **W.seat('lower')))
     parts.append(tb.mesh(mt['tabard']))
+    ln = S('lining', 0.004, 0.003, '#1b1815')          # behind the hole, the black of its lining
+    ln.add(PD.group([FB.limb([at(x, zc + z, lift=-0.0205) for z in (0.11, 0.05, 0.0, -0.05, -0.1)], (0.034, 0.007, 0.02)) for x in (-0.1, -0.075, -0.05, -0.025, 0.0, 0.025, 0.05, 0.075, 0.1)], blend=0.004, **W.seat('lower')))
+    parts.append(ln.mesh(G.cloth('deserter_lining', color='#15120f', blood=0.0, mud=0.0, grime=0.6, seed=18)))
 
     # ---------------------------------------------------------------- leather and iron: belt, pouch, the roll's strap and ties
     lt = S('leather', 0.0025, 0.0024, '#4a3626')
@@ -123,11 +126,11 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     ir.add(FB.buckle(front + Vector((-0.012, -0.009, 0.0)), 0.0, 0.056, 0.06))
     lt.add(FB.limb([front + Vector((0.024, -0.008, 0.0)), front + Vector((0.055, -0.012, -0.02)), front + Vector((0.066, -0.02, -0.09)), front + Vector((0.06, -0.026, -0.16))],
                    [(0.034, 0.011, 0.034), (0.033, 0.011, 0.034), (0.03, 0.01, 0.03), (0.024, 0.009, 0.02)]))
-    p, _n = W.on(-150.0, zb - 0.085 * hf, 0.075)
-    lt.add(FM.pouch(p, -60.0, 0.1, 0.105, 0.052, blend=0.002))
+    p, _n = W.on(-52.0, zb - 0.075 * hf, 0.07)
+    lt.add(FM.pouch(p, 38.0, 0.088, 0.098, 0.048, blend=0.002))
 
     def way(a):                             # the strap's height at angle a: over the right shoulder, clear of the hole
-        return min(1.25 + 0.24 * math.cos(math.radians(a - 210.0)), 1.425) * hf
+        return min(1.275 + 0.21 * math.cos(math.radians(a - 210.0)), 1.43) * hf
     clear = 0.05
     loop = W.loop(0.0, clear, 24, 'lower', wave=way, smooth=4)
     lt.add(PD.group([FB.limb(loop, (0.015, 0.015, 0.04))], **W.seat('lower')))

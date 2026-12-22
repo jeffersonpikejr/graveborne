@@ -86,9 +86,10 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
         return PD.Sculpt(FAMILY, f'{name}_{form}' if by_form else name, blend=blend, detail=detail, color=color)
 
     # ---------------------------------------------------------------- from the belt down
-    parts.append(S('breeches', 0.008, 0.003, '#4a3f30').add(*W.breeches(seed=23)).mesh(mt['breeches']))
+    parts.append(S('breeches', 0.008, 0.003, '#4a3f30').add(*W.breeches(bag=0.009, knee=0.014, seed=23)).mesh(mt['breeches']))
     parts.append(S('wraps', 0.003, 0.0026, '#655c4b').add(*W.leg_wraps(seed=25)).mesh(mt['wraps']))
     parts.append(S('shoes', 0.004, 0.0026, '#5a4230').add(*W.turnshoes(seed=22)).mesh(mt['shoes']))
+    parts.append(S('garters', 0.002, 0.002, '#33261b').add(*W.garters(seed=1)).mesh(thong))
 
     # ---------------------------------------------------------------- the shirt: loose sleeves, its tail below the jerkin
     st = S('shirt', 0.006, 0.0028, '#93845f').add(W.core(0.006))
@@ -123,11 +124,11 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     lt.add(FB.limb([front + Vector((-0.03, -0.007, 0.0)), front + Vector((-0.062, -0.01, -0.02)), front + Vector((-0.074, -0.016, -0.08)), front + Vector((-0.066, -0.02, -0.14))],
                    [(0.034, 0.011, 0.034), (0.033, 0.011, 0.034), (0.03, 0.01, 0.03), (0.024, 0.009, 0.02)]))
     hide, thongs = W.bracer('l', 0.36, 0.95, grow=0.021)
-    lt.add(hide, *W.garters())
+    lt.add(hide)
     lace.add(thongs)
     p, _n = W.on(12.0, zb - 0.08 * hf, 0.07)
     lt.add(FM.pouch(p, 102.0, 0.11, 0.12, 0.055, blend=0.002))
-    parts += [lt.mesh(mt['raw']), ir.mesh(mt['iron']), lace.mesh(thong)]
+    parts += [lt.mesh(mt['raw']), ir.mesh(mt['iron'])]
 
     # ---------------------------------------------------------------- hands
     sk = S('skin', 0.005, 0.0022, '#94796a')
@@ -141,16 +142,30 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     cw = S('cowl', 0.004, 0.0028, '#7f632f')
     # shorter in front, over the drawn arm; the arms come out from under it
     cape, at = W.hang([6.0 * k for k in range(60)], ztop, 1.355 * hf, 0.034, space='world', oy=oy, rows=8, closed=True, collar=(0.1 * fr.head_scale + 0.014, 0.5), flare=0.035,
-                      fold=0.01, fold0=0.35, per=5.0, thick=0.014, over=1.8, tatter=0.0, seed=6, hem=lambda a: 0.045 * hf * max(0.0, -math.sin(math.radians(a))) ** 1.5
-                      - 0.034 * hf * dag(a))
+                      fold=0.014, fold0=0.3, per=5.0, thick=0.014, over=1.8, tatter=0.0, seed=6, hem=lambda a: (0.05 if sex == 'male' else 0.125) * hf * max(0.0, -math.sin(math.radians(a))) ** 1.5
+                      - (0.045 if sex == 'male' else 0.032) * hf * dag(a) + 0.11 * hf * math.exp(-((a - 198.0) / 27.0) ** 2) + 0.085 * hf * math.exp(-((a - 330.0) / 24.0) ** 2))
     cw.add(*cape)
+    # a patch of sacking on the cape's shoulder, coarsely sewn
+    a0, a1, z0, z1 = -150.0, -116.0, ztop - 0.075 * hf, ztop - 0.155 * hf
+    pt = S('patch', 0.003, 0.0026, '#5c4a35')
+    m = 7
+    pt.add(*[FB.limb([at(lerp_u(a0, a1, k / (m - 1)), lerp_u(z0, z1, j / 3) - 0.008 * math.sin(k), 0.0005)[0] for j in range(4)], (0.026, 0.026, 0.012), blend=0.005) for k in range(m)])
+    parts.append(pt.mesh(G.cloth('archer_patch', color='#5c4a35', blood=0.2, mud=0.8, grime=0.8, seed=33)))
+    for k in range(6):
+        for z, o in ((z0 + 0.012, 0.011), (z1 - 0.012, -0.011)):
+            a = lerp_u(a0, a1, (k + 0.5) / 6)
+            lace.add(FB.limb([at(a, z + o, 0.004)[0], at(a + 1.0, z, 0.012)[0], at(a + 2.0, z - o, 0.012)[0]], 0.006))
+    for k in range(4):
+        for a, o in ((a0 - 2.0, -3.0), (a1 + 2.0, 3.0)):
+            z = lerp_u(z0, z1, (k + 0.5) / 4)
+            lace.add(FB.limb([at(a + o, z, 0.004)[0], at(a, z + 0.002, 0.012)[0], at(a - o, z + 0.004, 0.012)[0]], 0.006))
     seat, s = W.head(H)
     z_bot = (H.inverted() @ Vector((0.0, oy + 0.02, ztop))).z - 0.03
     cw.add(PD.group([FB.hood(s, neck_to=z_bot, seed=4)], **seat))
     q = 0.1 * fr.head_scale + 0.03          # where the hood is gathered on the shoulders
     cw.add(PD.group([FM.ring(0.0, q + 0.012, q + 0.016, 0.03, 0.028, n=20, blend=0.01, wave=lambda a: 0.01 * math.sin(math.radians(3 * a + 40))),
                      FM.ring(0.034, q, q + 0.004, 0.026, 0.024, n=20, blend=0.01, wave=lambda a: 0.01 * math.sin(math.radians(2 * a + 160)))], blend=0.008, at=(0.0, oy, ztop - 0.012)))
-    parts.append(cw.mesh(cowl))
+    parts += [cw.mesh(cowl), lace.mesh(thong)]
 
     if head:
         hroot, _ = LK.build_head(look, tag=f'arch_{look["id"]}', hood=True)

@@ -94,20 +94,21 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     mt = BR.materials()
     skin = G.skin(f'cut_skin_{look["id"]}', look['skin_hex'], windburn=look['windburn'], dirt=look['dirt'])
     wrap = G.cloth(f'cut_wrap{n}', color=WRAPS[n], blood=0.25, mud=0.3, grime=0.5, seed=8)
-    jerkin = G.leather('cut_jerkin', color='#3b3029', scuff_c='#6d5a48', blood=0.3, mud=1.0, seed=9)
-    shirt = G.cloth('cut_shirt', color='#4b4034', blood=0.3, mud=1.2, grime=0.8, seed=10)
-    linen = G.cloth('cut_linen', color='#8d8066', blood=0.5, mud=0.6, grime=0.8, seed=11)
+    jerkin = G.leather('cut_jerkin', color='#3a312a', scuff_c='#6d5d4e', blood=0.3, mud=1.0, seed=9)
+    shirt = G.cloth('cut_shirt', color='#4a4037', blood=0.3, mud=1.2, grime=0.8, seed=10)
+    linen = G.cloth('cut_linen', color='#978a70', blood=0.5, mud=0.6, grime=0.8, seed=11)
     boots = G.leather('cut_boots', color='#33281f', mud=2.2, seed=12)
-    breeches = G.cloth('cut_breeches', color='#39342c', blood=0.15, mud=1.8, grime=0.7, seed=14)
+    breeches = G.cloth('cut_breeches', color='#433d34', blood=0.15, mud=1.8, grime=0.7, seed=14)
     legwraps = G.cloth('cut_legwraps', color='#575042', blood=0.05, mud=2.4, grime=0.8, seed=15)
+    dark = G.leather('cut_straps', color='#4a3322', scuff_c='#80613f', blood=0.2, mud=0.8, seed=16)
     parts = []
 
     def S(name, blend=0.004, detail=0.0028, color='#3b3029', by_form=True):
         return PD.Sculpt(FAMILY, f'{name}_{form}' if by_form else name, blend=blend, detail=detail, color=color)
 
     # ---------------------------------------------------------------- from the belt down
-    parts.append(S('breeches', 0.008, 0.003, '#39342c').add(*W.breeches(bag=0.02, seed=13)).mesh(breeches))
-    parts.append(S('legwraps', 0.003, 0.0026, '#575042').add(*W.leg_wraps(0.3, 0.98, seed=15)).mesh(legwraps))
+    parts.append(S('breeches', 0.008, 0.003, '#39342c').add(*W.breeches(bag=0.012, seed=13)).mesh(breeches))
+    parts.append(S('legwraps', 0.003, 0.0026, '#575042').add(*W.leg_wraps(0.14, 0.98, seed=15)).mesh(legwraps))
     parts.append(S('boots', 0.004, 0.0026, '#33281f').add(*W.turnshoes(0.17, seed=12)).mesh(boots))
 
     # ---------------------------------------------------------------- the shirt, its sleeves pushed up; bare elbows; linen
@@ -142,7 +143,7 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
                                    PD.cut(PD.slab([(-0.4, -0.4), (0.4, -0.4), (0.4, 0.4), (-0.4, 0.4)], 0.3, on='xy', at=(0, 0, -0.15 - 0.012)))], blend=0.002),
                          FM.ring(-0.008, q - 0.003, 1.03 * q - 0.003, 0.012, 0.014, n=18, blend=0.003),
                          *[FM.ring(-0.05, q - 0.008, 1.03 * q - 0.008, 0.075, 0.011, a0, a0 + 52, n=5, blend=0.002) for a0 in range(0, 360, 60)]], blend=0.002, **FM.seat(a, up)))
-    jk.add(*W.skirt(0.8, ((-116, -64), (-58, -14), (-8, 38), (44, 90), (96, 142), (148, 194), (200, 238)), clear=0.013, n=32, flare=0.05, thick=0.015, tatter=0.0, fold=0.0, over=2.0,
+    jk.add(*W.skirt(0.86, ((-116, -64), (-58, -14), (-8, 38), (44, 90), (96, 142), (148, 194), (200, 238)), clear=0.013, n=32, flare=0.035, thick=0.015, tatter=0.0, fold=0.0, over=2.0,
                     seed=8, bind=0.013))
     parts.append(jk.mesh(jerkin))
 
@@ -155,23 +156,24 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     lt.add(FB.limb([front + Vector((0.012, -0.008, 0.0)), front + Vector((0.045, -0.014, -0.02)), front + Vector((0.056, -0.022, -0.08)), front + Vector((0.05, -0.024, -0.13))],
                    [(0.032, 0.01, 0.032), (0.03, 0.01, 0.032), (0.028, 0.009, 0.03), (0.022, 0.008, 0.02)]))
     riv = []
-    for side, c, x0 in (('l', 0.03, 0.105), ('r', 0.037, 0.105)):
-        st, path = W.strap_over(side, 72.0, c, 0.034, x0=x0)
-        lt.add(*st)
+    sr = S('straps', 0.0025, 0.0024, '#4a3322')
+    for side, c, x0 in (('l', 0.03, 0.088), ('r', 0.037, 0.088)):
+        st, path = W.strap_over(side, 72.0, c, 0.036, x0=x0)
+        sr.add(*st)
         riv += [q + Vector((0.0, -0.007, 0.0)) for q in path[2:6]]
-    x = W.world(W.face(0.0, 1.225 * hf, 0.044), 'upper')
+    x = W.world(W.face(0.0, 1.295 * hf, 0.045), 'upper')
     ir.add(FM.ring(0.0, 0.021, 0.021, 0.009, 0.009, n=12, at=tuple(x), turn=(90.0 - 24.0, 0.0, 0.0)), FM.rivets(riv, 0.012))
     for a, w in ((-150.0, 0.9), (-28.0, 0.8), (160.0, 1.1)):
-        p, _n = W.on(a, zb - 0.075 * hf, 0.062)
-        lt.add(FM.pouch(p, a + 90.0, 0.085 * w, 0.09 * w, 0.046, blend=0.002))
-    parts += [lt.mesh(mt['raw']), ir.mesh(mt['iron'])]
+        p, _n = W.on(a, zb - 0.09 * hf, 0.045)
+        sr.add(FM.pouch(p, a + 90.0, 0.08 * w, 0.085 * w, 0.042, blend=0.002))
+    parts += [lt.mesh(mt['raw']), ir.mesh(mt['iron']), sr.mesh(dark)]
 
     # ---------------------------------------------------------------- the wrap: wound on round the neck, two ends behind
     sc = S('scarf', 0.005, 0.0026, '#1d1b19')
     q = fr.f['neck'] + 0.042
     sc.add(PD.group([*FM.wrap((0.0, -0.004, 1.5 * hf), q + 0.016, q + 0.01, 0.052, turns=3, rise=0.026, seed=12)], **W.seat('upper')))
     k0 = W.face(-0.02, 1.47 * hf, 0.04)     # its fall on the breast
-    sc.add(PD.group([FM.cloth(0.2, 0.15 * hf, folds=3, depth=0.01, tatter=0.45, bulge=0.018, flare=0.72, seed=4, rips=0, at=k0 + Vector((0.02, 0.004, 0.0)), turn=(-10, 0, 3))], **W.seat('upper')))
+    sc.add(PD.group([FM.cloth(0.17, 0.11 * hf, folds=3, depth=0.01, tatter=0.45, bulge=0.018, flare=0.72, seed=4, rips=0, at=k0 + Vector((0.02, 0.004, 0.0)), turn=(-10, 0, 3))], **W.seat('upper')))
     parts.append(sc.mesh(wrap))
     if head:
         hroot, info = LK.build_head(look, tag=f'cut_{look["id"]}', mask=('wrap', wrap))
@@ -179,11 +181,11 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
         parts.append(hroot)
         # streaming behind and out past the right shoulder, where the battle camera sees it (straight back, it would
         # stand over the head like a plume)
-        tail = [(0.0, 0.0, 0.0), (-0.035, 0.055, 0.004), (-0.09, 0.11, -0.012), (-0.155, 0.155, -0.05), (-0.215, 0.18, -0.11), (-0.262, 0.19, -0.185), (-0.29, 0.19, -0.26)]
-        second = [(-0.004, 0.004, -0.01), (-0.026, 0.05, -0.03), (-0.07, 0.09, -0.075), (-0.115, 0.115, -0.14), (-0.15, 0.125, -0.215)]
+        tail = [(0.0, 0.0, 0.0), (-0.045, 0.05, -0.012), (-0.11, 0.085, -0.045), (-0.18, 0.1, -0.052), (-0.25, 0.13, -0.045), (-0.32, 0.15, -0.075), (-0.385, 0.15, -0.13)]
+        second = [(-0.004, 0.004, -0.01), (-0.04, 0.045, -0.045), (-0.09, 0.07, -0.105), (-0.15, 0.085, -0.135), (-0.215, 0.1, -0.16), (-0.27, 0.105, -0.215)]
         tl = S('tail', 0.004, 0.0026, '#1d1b19', False)
-        tl.add(PD.ball((0, 0.004, 0), (0.044, 0.036, 0.042)), *FB.rag_end(tail, 0.05, 0.062, 0.011, folds=3, flat=(0.45, 0.1, 0.75), seed=3),
-               *FB.rag_end(second, 0.04, 0.046, 0.011, folds=2, flat=(0.6, 0.1, 0.6), seed=6))
+        tl.add(PD.ball((0, 0.004, 0), (0.044, 0.036, 0.042)), *FB.rag_end(tail, 0.055, 0.1, 0.01, folds=2, flat=(0.25, 0.1, 0.95), seed=3, over=1.95),
+               *FB.rag_end(second, 0.045, 0.07, 0.01, folds=2, flat=(0.4, 0.1, 0.85), seed=6, over=1.9))
         ob = tl.mesh(wrap)
         ob.matrix_world = Matrix.Translation(H @ Vector(info['knot']))
         parts.append(ob)

@@ -1,0 +1,45 @@
+partdown 2
+part "crust raised m" {
+  material "PLA"
+  color "#b3a88f"
+  made by print
+  body = sculpt([
+    group([
+    group([
+    ball([0, 0, 0], d: [30, 18.6, 40.5]),
+    ball([3.6, -6, 6], d: [18.6, 12.6, 21], blend: 4),
+    raise(ball([0, -6, 0], d: 30), by: -2.5, rough: 9, blend: 4)
+  ], at: [-18.25, -45.18, 126.24], turn: [-9.38 deg, 11.39 deg, -22.00 deg], blend: 3),
+    group([
+    ball([0, 0, 0], d: [34, 21.08, 45.9]),
+    ball([4.08, -6.8, 6.8], d: [21.08, 14.28, 23.8], blend: 4),
+    raise(ball([0, -6.8, 0], d: 34), by: -2.5, rough: 9, blend: 4)
+  ], at: [14.5, -44.64, 141.39], turn: [3.78 deg, -1.25 deg, 18.00 deg], blend: 3),
+    group([
+    ball([0, 0, 0], d: [27, 16.74, 36.45]),
+    ball([3.24, -5.4, 5.4], d: [16.74, 11.34, 18.9], blend: 4),
+    raise(ball([0, -5.4, 0], d: 27), by: -2.5, rough: 9, blend: 4)
+  ], at: [-22.06, -38.21, 166.64], turn: [-7.95 deg, 17.56 deg, -30.00 deg], blend: 3),
+    group([
+    ball([0, 0, 0], d: [34, 21.08, 45.9]),
+    ball([4.08, -6.8, 6.8], d: [21.08, 14.28, 23.8], blend: 4),
+    raise(ball([0, -6.8, 0], d: 34), by: -2.5, rough: 9, blend: 4)
+  ], at: [4.48, -42.62, 179.27], turn: [8.62 deg, 0.75 deg, 6.00 deg], blend: 3),
+    group([
+    ball([0, 0, 0], d: [26, 16.12, 35.1]),
+    ball([3.12, -5.2, 5.2], d: [16.12, 10.92, 18.2], blend: 4),
+    raise(ball([0, -5.2, 0], d: 26), by: -2.5, rough: 9, blend: 4)
+  ], at: [26.73, -31.86, 191.89], turn: [0.14 deg, -15.84 deg, 40.00 deg], blend: 3),
+    group([
+    ball([0, 0, 0], d: [26, 16.12, 35.1]),
+    ball([3.12, -5.2, 5.2], d: [16.12, 10.92, 18.2], blend: 4),
+    raise(ball([0, -5.2, 0], d: 26), by: -2.5, rough: 9, blend: 4)
+  ], at: [39.9, -26.91, 131.29], turn: [-13.91 deg, -7.74 deg, 56.00 deg], blend: 3),
+    group([
+    ball([0, 0, 0], d: [22, 13.64, 29.7]),
+    ball([2.64, -4.4, 4.4], d: [13.64, 9.24, 15.4], blend: 4),
+    raise(ball([0, -4.4, 0], d: 22), by: -2.5, rough: 9, blend: 4)
+  ], at: [-12.62, -38.83, 199.47], turn: [2.39 deg, -25.84 deg, -18.00 deg], blend: 3)
+  ], blend: 3, at: [300.63, -9.32, 1173.16], turn: [-88.45 deg, 0.00 deg, -173.32 deg])
+  ], blend: 5, detail: 2.2)
+}

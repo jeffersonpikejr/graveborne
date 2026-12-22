@@ -1,0 +1,17 @@
+partdown 2
+part "ground: hut 1" {
+  material "PLA"
+  color "#6b6352"
+  made by print
+  body = sculpt([
+    slab(polygon([[-65, -42.5], [65, -42.5], [65, 42.5], [-65, 42.5]], corner: 12), 60, on: xy, at: [0, 0, 20]),
+    limb([[-58.5, 0, 82], [0, 0, 76], [58.5, 0, 82]], d: [24, 20, 20], blend: 10),
+    slab(polygon([[-65, -8.5], [65, -8.5], [65, 8.5], [-65, 8.5]], corner: 8), 14, on: xy, at: [0, 0, 78], blend: 6),
+    slab(polygon([[-66.5, -18.06], [66.5, -18.06], [66.5, 18.06], [-66.5, 18.06]], corner: 8), 14, on: xy, at: [0, 0, 70.5], blend: 6),
+    slab(polygon([[-68, -27.63], [68, -27.63], [68, 27.63], [-68, 27.63]], corner: 8), 14, on: xy, at: [0, 0, 63], blend: 6),
+    slab(polygon([[-69.5, -37.19], [69.5, -37.19], [69.5, 37.19], [-69.5, 37.19]], corner: 8), 14, on: xy, at: [0, 0, 55.5], blend: 6),
+    slab(polygon([[-71, -46.75], [71, -46.75], [71, 46.75], [-71, 46.75]], corner: 8), 14, on: xy, at: [0, 0, 48], blend: 6),
+    cut(ball([26, 0, 90], d: 16), blend: 2),
+    raise(ball([0, 0, 0], d: 4000), by: 2.8, rough: 20, blend: 10)
+  ], blend: 4, detail: 3.2)
+}

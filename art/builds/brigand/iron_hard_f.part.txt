@@ -1,0 +1,19 @@
+partdown 2
+part "iron hard f" {
+  material "PLA"
+  color "#4b4642"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-27, -29], [27, -29], [27, 29], [-27, 29]], corner: 8), 12, on: xz, round: 6),
+    cut(slab(polygon([[-16, -18], [16, -18], [16, 18], [-16, 18]], corner: 3), 60, on: xz)),
+    limb([[-24, -6, 0], [25, -7.8, 0]], d: 8.5)
+  ], blend: 1.5, at: [-12, -149.46, 937.48], turn: [0.00 deg, 0.00 deg, 0.00 deg]),
+    group([
+    slab(polygon([[-25, -25], [25, -25], [25, 25], [-25, 25]], corner: 8), 12, on: xz, round: 6),
+    cut(slab(polygon([[-14, -14], [14, -14], [14, 14], [-14, 14]], corner: 3), 60, on: xz)),
+    limb([[-22, -6, 0], [23, -7.8, 0]], d: 8.5)
+  ], blend: 1.5, at: [27.65, -165.93, 1069.45], turn: [-8.00 deg, 0.00 deg, -6.00 deg]),
+    ball([[-57.45, -194.37, 1200.99], [-14.9, -190.98, 1132], [27.65, -164.93, 1069.45], [70.19, -141.51, 1008.27]], d: 13)
+  ], blend: 2, detail: 1.8)
+}

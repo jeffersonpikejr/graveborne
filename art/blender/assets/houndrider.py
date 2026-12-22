@@ -137,15 +137,15 @@ def saddle(n, q, flesh, top, half, seed):
     for k in range(17):
         a = 2 * math.pi * k / 16
         u = e1 * math.cos(a) + e2 * math.sin(a)
-        lp.append(tuple((np.asarray(flesh.cast(nb, u)) + u * 0.021 + ax * 0.012 * math.sin(a * 2)) * X))
+        lp.append(tuple((np.asarray(flesh.cast(nb, u)) + u * 0.014 + ax * 0.012 * math.sin(a * 2)) * X))
     lp[-1] = lp[0]
-    rp.add(*FB.rope(lp, 0.034, closed=True))
+    rp.add(*FB.rope(lp, 0.027, closed=True))
     k0 = max(range(16), key=lambda i: lp[i][0] - 0.4 * lp[i][1])
     p0 = np.array(lp[k0], np.float32)
-    rp.add(PD.ball(tuple(p0 + np.array((0.008, -0.008, 0), np.float32)), (0.05, 0.05, 0.046)))
-    rp.add(*FB.rope([p0, p0 + np.array((0.03, -0.03, -0.05), np.float32), p0 + np.array((0.03, -0.028, -0.13), np.float32), p0 + np.array((0.036, -0.016, -0.2), np.float32)], 0.028))
+    rp.add(PD.ball(tuple(p0 + np.array((0.008, -0.008, 0), np.float32)), (0.042, 0.042, 0.04)))
+    rp.add(*FB.rope([p0, p0 + np.array((0.03, -0.03, -0.05), np.float32), p0 + np.array((0.034, -0.026, -0.1), np.float32), p0 + np.array((0.036, -0.016, -0.15), np.float32)], 0.022))
     for a in (0.2, 1.8, 3.2, 4.9):
-        e = p0 + np.array((0.036, -0.016, -0.2), np.float32)
+        e = p0 + np.array((0.036, -0.016, -0.15), np.float32)
         rp.add(PD.limb([tuple(e), tuple(e + np.array((0.016 * math.cos(a), 0.016 * math.sin(a), -0.05), np.float32))], [0.012, 0.005]))
     return rag, lea, rp, ir
 
@@ -179,7 +179,7 @@ def build(v, seed=7, turn=TURN, look=None, head=True):
     rag, girth, noose, giron = saddle(n, q, info['flesh'], top, half, mseed)
     raw = G.leather('rider_raw', color=PAL['raw'], scuff_c='#a07d56', blood=0.2, mud=1.2, seed=43)
     iron = G.steel('rider_iron', color='#4b4642', rust=1.1, blood=0.3, grime=0.8, seed=61, edge=0.6, dents=0.8, dirt=0.5)
-    ropem = G.cloth('rider_rope', color='#84745a', blood=0.1, mud=0.8, grime=0.8, seed=62)
+    ropem = G.cloth('rider_rope', color='#5e5340', blood=0.1, mud=0.8, grime=1.0, seed=62)
     blanket = G.cloth(f'saddle_rag{n}', color=PAL['mustard'], blood=0.2, mud=0.4, grime=0.8, seed=mseed + 6, patches=(0.11, 0.2, (PAL['dun'], PAL['slate'])))
     K.parent([rag.mesh(blanket, wear=0.01), girth.mesh(raw), noose.mesh(ropem), giron.mesh(iron)], fig)
 
@@ -191,8 +191,8 @@ def build(v, seed=7, turn=TURN, look=None, head=True):
     if look is None:
         look = LK.foe(form, LOOKS + 30 + n)
     skin = G.skin(f'rider_skin_{look["id"]}', look['skin_hex'], windburn=look['windburn'], dirt=look['dirt'])
-    cowl_m = G.cloth(f'rider_cowl{n}', color=(PAL['ochre'], '#6b5530')[n - 1], blood=0.03, mud=0.8, grime=0.8, seed=seed + 1)
-    jerk = G.leather('rider_jerkin', color=PAL['raw'], scuff_c='#a07d56', blood=0.25, mud=1.0, seed=seed + 2)
+    cowl_m = G.cloth(f'rider_cowl{n}', color=(PAL['ochre'], '#6b5530')[n - 1], blood=0.06, mud=0.8, grime=1.0, seed=seed + 1)
+    jerk = G.leather('rider_jerkin', color=PAL['raw'], scuff_c='#a07d56', blood=0.25, mud=1.0, seed=seed + 2, crackle=0.2)
     shirt_m = G.cloth('rider_shirt', color='#8a7a58', blood=0.05, mud=0.8, grime=0.8, seed=32)
     breech = G.cloth('rider_breeches', color=PAL['umber'], blood=0.15, mud=1.2, grime=0.7, seed=37)
     wrapm = G.cloth('rider_wraps', color=PAL['dun'], blood=0.05, mud=1.2, grime=0.9, seed=39)
@@ -302,28 +302,6 @@ def build(v, seed=7, turn=TURN, look=None, head=True):
         p = U(x, 0.0, u)
         return tuple(np.asarray(body.cast(p, (0, -1, 0))) + np.array((0, -lift, 0), np.float32))
     for side, s in (('l', 1.0), ('r', -1.0)):
-        hp, kn = J['hp_' + side], J['kn_' + side]
-        L = float(np.linalg.norm(kn - hp))
-        ra, rb = l0 + 0.028, l2 + 0.033
-        rad = lambda t: ra + (rb - ra) * t
-        t1 = 0.62
-        sk = [FM.tube([(L * t, rad(t), rad(t)) for t in (-0.1, 0.1, 0.3, 0.5, t1)], 0.016)]
-        for a, dd in ((-168, 0.05), (-128, 0.034), (-101, 0.056), (-66, 0.04), (-38, 0.054), (-6, 0.04)):        # a few broad, slack folds
-            a += rj.uniform(-7, 7)
-            c_, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
-            k0, k1 = rad(0.02) - dd * 0.36, rad(t1) - dd * 0.3
-            sk.append(PD.limb([(k0 * c_, k0 * s_, 0.0), ((k0 + k1) / 2 * c_, (k0 + k1) / 2 * s_, L * 0.3), ((k1 + 0.004) * c_, (k1 + 0.004) * s_, L * (t1 + rj.uniform(-0.03, 0.05)))], [dd * 0.5, dd * 0.8, dd], blend=0.024))
-        sk += [FM.ring(L * (t1 - 0.05), rad(t1) + 0.003, rad(t1) + 0.003, 0.007, 0.009, blend=0.002),
-               FM.tube([(L * t, rad(t) + 0.009, rad(t) + 0.009) for t in (-0.12, 0.06, 0.24)], 0.014, blend=0.0015),       # the upper flap, lapped over it
-               FM.ring(L * 0.25, rad(0.25) + 0.012, rad(0.25) + 0.012, 0.012, 0.011, wave=lambda g: 0.012 * math.sin(math.radians(g * 3 + 40)), blend=0.004)]
-        for k in range(14):                 # stitches round the hem
-            g = math.radians(-172 + 13 * k)
-            sk.append(PD.ball(((rad(t1) + 0.008) * math.cos(g), (rad(t1) + 0.008) * math.sin(g), L * (t1 - 0.085)), (0.008, 0.008, 0.013), blend=0.001))
-        for a, dp in ((-60, 0.07), (-110, 0.05), (-20, 0.05), (-150, 0.06)):         # its hem split and torn
-            c_, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
-            sk.append(PD.cut(PD.limb([(rad(t1) * c_, rad(t1) * s_, L * t1 + 0.09), (rad(t1) * c_, rad(t1) * s_, L * t1 + 0.02), (rad(t1) * c_, rad(t1) * s_, L * t1 - dp)], [0.05, 0.034, 0.006]), blend=0.002))
-        sk.append(PD.cut(FM.tube([(L * -0.2, ra - 0.014, ra - 0.014), (L * 0.8, rb - 0.016, rb - 0.016)], 0.03), blend=0.001))
-        jk.add(PD.group(sk, blend=0.005, **FM.seat(tuple(hp), Vector(kn - hp), (0.0, 0.6, -0.8))))
         jk.add(PD.limb([front(s * 0.018, u, 0.002) for u in (1.0, 1.1, 1.2, 1.3, 1.4)], (0.018, 0.016, 0.018), blend=0.004))       # the two edges that lace
         seam = [tuple(body.on(U(s * 0.12, -0.08, u))[0]) for u in (1.02, 1.12, 1.22, 1.32, 1.42)]
         jk.add(PD.limb(seam, 0.01, blend=0.004))
@@ -331,6 +309,29 @@ def build(v, seed=7, turn=TURN, look=None, head=True):
             p, q_ = np.array(seam[k // 3]), np.array(seam[k // 3 + 1])
             c = p + (q_ - p) * ((k % 3) + 0.5) / 3
             jk.add(PD.limb([tuple(c + FB._v(s * -0.009, -0.004, 0.002)), tuple(c + FB._v(s * 0.007, 0.0, -0.002))], 0.006, blend=0.001))
+    lap = FB.Flesh(0.03)                    # the skirts: two tails let down from the belt over the lap, split before and behind
+    lap.limb([tuple(T(u, 0.016)[0]) for u in (0.86, 0.93, 1.0, 1.06)], [(T(u, 0.016)[1], T(u, 0.016)[2], 0.05) for u in (0.86, 0.93, 1.0, 1.06)])
+    for side in 'lr':
+        hp, kn, an = J['hp_' + side], J['kn_' + side], J['an_' + side]
+        lap.limb([hp, (hp + kn) / 2, kn], [2 * l0 + 0.022, l0 + l2 + 0.036, 2 * l2 + 0.038], blend=0.04)
+        lap.limb([kn, an], [2 * l2 + 0.04, 2 * l4 + 0.05], blend=0.02)
+    cw_, ww_, dw_ = T(1.035, 0.02)
+    for s, a0_, a1_, sd_ in ((1.0, -82.0, 84.0, 0), (-1.0, -98.0, -264.0, 1)):
+        an_ = np.radians(np.linspace(a0_, a1_, 27))
+        cs = np.stack((np.cos(an_), np.sin(an_), np.zeros(27)), 1).astype(np.float32)
+        st_ = np.asarray(cw_, np.float32) + cs * FB._v(ww_ / 2, dw_ / 2, 0)
+        toward = cs + FB._v(s * 0.25, -0.2, 0)
+        toward /= np.linalg.norm(toward, axis=1, keepdims=True)
+        ln = (0.262 + 0.045 * np.clip(-np.sin(an_), 0, 1) - 0.06 * np.clip(np.sin(an_), 0, 1)) * hf
+        sk, rows = FB.mantle(lap, st_, toward, ln, folds=4, depth=0.026, thick=0.012, lift=0.012, steps=11, out=0.6, swing=0.06, seed=seed + 71 + sd_, closed=False, tears=6, tear=0.42, rag=0.2, rim=0.0105, over=1.7, blend=0.009)
+        jk.add(PD.group(sk, blend=0.008))
+        for row, off in ((rows[-2], 0.4), (rows[-3], 0.15)):          # its border: a row of stitches along a sunk seam
+            q_ = [tuple(p) for p in lap.snap(row, 0.012)[0][1:-1:2]]
+            for p_, p2 in zip(q_, q_[1:]):
+                if off > 0.3:
+                    m_ = (np.array(p_) + np.array(p2)) / 2
+                    d_ = (np.array(p2) - np.array(p_)) * 0.3
+                    jk.add(PD.limb([tuple(m_ - d_), tuple(m_ + d_)], 0.0095, blend=0.002))
     jk.add(PD.raise_(PD.limb([front(0, 1.0), front(0, 1.2), front(0, 1.42)], [(0.014, 0.05, 0.03)] * 3), by=-0.012, blend=0.006))
     for x, u, x1, u1 in ((-0.13, 1.13, -0.03, 1.1), (0.14, 1.12, 0.03, 1.07), (-0.13, 1.06, -0.05, 1.05), (0.12, 1.2, 0.04, 1.16), (-0.12, 1.22, -0.04, 1.2)):      # creases where it bends
         jk.add(PD.raise_(PD.limb([tuple(body.on(U(x, -0.06, u))[0]), front((x + x1) / 2, (u + u1) / 2), front(x1, u1)], [0.008, 0.012, 0.007]), by=-0.005, blend=0.008))
@@ -394,56 +395,21 @@ def cowl(fr, H, U, T, S, seed):
     for side, s in (('l', 1.0), ('r', -1.0)):       # drawn over each upper arm as it is raised
         so, el = J['sh_' + side], J['el_' + side]
         cape.limb([tuple(so + FB._v(0, 0, 0.004)), tuple(so + (el - so) * 0.34)], [2 * f['deltoid'] + 0.066, 2 * f['arm'][0] + 0.068], blend=0.05)
-    cw.add(*cape.shapes())
-    n = 30
-    seedp = rnd.uniform(0, 6.28)
-    O = U(0.0, 0.012, 1.44)
-
-    def lines(a, us_):                      # down the cape at one bearing, falling free past the last of it
-        c_, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
-        path = [np.asarray(cape.cast(U(0.0, 0.012, u), (c_, s_, 0.0), 0.5)) for u in us_]
-        for j in range(1, len(path)):       # never stepping out along a raised arm
-            q_ = path[j] - path[j - 1]
-            if np.linalg.norm(q_) > 0.085:
-                path[j] = path[j - 1] + q_ / np.linalg.norm(q_) * 0.06
-        return path, FB._v(c_, s_, 0)
-    for k in range(n):                      # the sheet: broad laps that make one hem
-        a = 360.0 * (k + 0.5) / n
-        front_ = max(0.0, -math.sin(math.radians(a))) ** 1.5
-        path, o_ = lines(a, (1.5, 1.45, 1.41))
-        drop = (0.05 + 0.014 * math.sin(3 * math.radians(a) + seedp) + rnd.uniform(-0.009, 0.009) - 0.012 * front_) * hf
-        path.append(path[-1] + o_ * 0.004 - FB._v(0, 0, drop))
-        t = np.array((-o_[1], o_[0], 0))
-        ds = []
-        for q_ in path:
-            w_ = 2 * math.pi * float(np.linalg.norm(q_[:2] - np.asarray(O)[:2])) / n * 1.9
-            ds.append((math.hypot(0.016 * o_[0], w_ * t[0]), math.hypot(0.016 * o_[1], w_ * t[1]), 0.02))
-        cw.add(PD.limb([tuple(q_) for q_ in path], ds, blend=0.012))
-    for a, h_, w_ in ((-128, 0.009, 0.05), (-101, 0.006, 0.036), (-76, 0.01, 0.054), (-50, 0.007, 0.04), (-24, 0.011, 0.056), (4, 0.006, 0.04), (38, 0.01, 0.06), (74, 0.008, 0.05), (108, 0.011, 0.06),
-                      (146, 0.009, 0.056), (178, 0.006, 0.04), (206, 0.011, 0.056)):         # folds: broad and low, some dying half way down
-        path, o_ = lines(a + rnd.uniform(-7, 7), (1.52, 1.47, 1.42))
-        if rnd.random() < 0.7:
-            path.append(path[-1] + o_ * 0.006 - FB._v(0, 0, 0.05 * hf))
-        m = len(path)
-        cw.add(PD.limb([tuple(q_ + o_ * (h_ * min(1.0, 0.4 + 0.3 * j) - w_ * (0.3 + 0.17 * j) / 2)) for j, q_ in enumerate(path)], [w_ * (0.3 + 0.17 * j) for j in range(m)], blend=0.022))
-    for u, a0_, a1_, d_ in ((1.485, -140, -45, 0.012), (1.455, -120, -20, 0.014), (1.49, 30, 140, 0.013)):      # and slack hung between the shoulders
-        cw.add(PD.limb(cape.path([U(0.17 * math.cos(math.radians(g)), 0.012 + 0.15 * math.sin(math.radians(g)), u - 0.02 * math.sin(math.pi * j / 6)) for j, g in enumerate(np.linspace(a0_, a1_, 7))], -0.001), [d_ * 0.5, d_, d_ * 1.4, d_ * 1.5, d_ * 1.4, d_, d_ * 0.5], blend=0.014))
-    for side, s in (('l', 1.0), ('r', -1.0)):       # the cape's hem on the arm, and folds across it
-        so, el = J['sh_' + side], J['el_' + side]
-        d = el - so
-        L = float(np.linalg.norm(d))
-        r = f['arm'][0] + 0.036
-        g = [FM.tube([(L * 0.06, r - 0.004, r - 0.004), (L * 0.28, r - 0.002, r - 0.002), (L * 0.45, r + 0.002, r + 0.002)], 0.02),
-             FM.ring(L * 0.45, r, r, 0.02, 0.014, wave=lambda a: 0.014 * math.sin(math.radians(a * 2 + 40)) + 0.006 * math.sin(math.radians(a * 5)), blend=0.006)]
-        for k_, t_ in enumerate((0.12, 0.24, 0.36)):         # what gathers across the arm where it is lifted
-            c = rnd.uniform(0, 360)
-            g.append(FM.ring(L * t_, r - 0.003, r - 0.003, 0.03, 0.02, c - 80, c + 80, n=9, wave=lambda x, c=c, t=rnd.uniform(-0.03, 0.03): t * (x - c) / 80.0, blend=0.018))
-        for a in (20, 100, 165, 250, 320):
-            a += rnd.uniform(-12, 12)
-            c_, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
-            w_ = rnd.uniform(0.03, 0.046)
-            g.append(PD.limb([((r - w_ * 0.4) * c_, (r - w_ * 0.4) * s_, L * 0.16), ((r + 0.008 - w_ * 0.5) * c_, (r + 0.008 - w_ * 0.5) * s_, L * 0.32), ((r + 0.012 - w_ * 0.5) * c_, (r + 0.012 - w_ * 0.5) * s_, L * 0.47)], [w_ * 0.5, w_ * 0.8, w_], blend=0.018))
-        cw.add(PD.group(g, blend=0.01, **FM.seat(tuple(so), Vector(d))))
+    n = 78                                  # one sheet of heavy cloth, let down from the neck over whatever is under it
+    an_ = np.linspace(-90.0, 270.0, n, endpoint=False)
+    cs = np.stack((np.cos(np.radians(an_)), np.sin(np.radians(an_)), np.zeros(n)), 1).astype(np.float32)
+    st_ = np.array([U(0.074 * c_, 0.012 + 0.074 * s_, 1.565) for c_, s_, _ in cs], np.float32)
+    lean = np.array(U(0, 0, 1.0)) - np.array(U(0, 0, 0.0))
+    for u in (1.1, 1.2, 1.3):               # and the body under it, for it to hang against
+        cape.ball(tuple(T(u, 0.02)[0]), (T(u, 0.02)[1], T(u, 0.02)[2], 0.16), blend=0.04)
+    front_ = np.clip(-cs[:, 1], 0, 1)
+    ln = (0.345 - 0.02 * front_ - 0.02 * np.abs(cs[:, 0])) * hf
+    sh, rows = FB.mantle(cape, st_, cs, ln, folds=11, depth=0.033, thick=0.013, lift=0.006, steps=12, out=0.45, swing=0.16, seed=seed + 3, tears=8, tear=0.4, rag=0.16, rim=0.0115, over=1.7, blend=0.009)
+    cw.add(PD.group(sh, blend=0.007))
+    for a_ in range(3, n, 9):               # a darn here and there, stitched across a tear's head
+        if rnd.random() < 0.45:
+            p_, q_ = rows[-3][a_], rows[-3][(a_ + 1) % n]
+            cw.add(PD.limb([tuple(p_ + (0, 0, 0.012)), tuple((p_ + q_) / 2 + FB.unit(p_ - np.array(U(0, 0.01, 1.4))) * 0.006), tuple(q_ - (0, 0, 0.012))], 0.007, blend=0.002))
     # wool bunched round the neck under the hood
     k = fr.head_scale
     nk = np.array(H @ Vector((0.0, 0.02, -0.175)), np.float32)

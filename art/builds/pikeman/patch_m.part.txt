@@ -1,0 +1,12 @@
+partdown 2
+part "patch m" {
+  material "PLA"
+  color "#80714f"
+  made by print
+  body = sculpt([
+    group([
+    ball([318.06, -225.27, 1205.14], d: 143),
+    keep(ball([371.6, -255.44, 1175.57], d: [150, 150, 130]), blend: 4)
+  ], blend: 3)
+  ], blend: 3, detail: 2.8)
+}

@@ -5,7 +5,7 @@ part "mount1 eyes" {
   made by print
   body = sculpt([
     group([
-    ball([36, -90, 31], d: [22, 22, 16], pair: true)
+    ball([36, -92, 30], d: [24, 24, 18], pair: true)
   ], at: [0, -620, 700], turn: [20.00 deg, 0.00 deg, 14.00 deg])
   ], blend: 1, detail: 1.6)
 }

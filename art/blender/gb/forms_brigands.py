@@ -201,7 +201,7 @@ class Wearer:
             return p, (self.world((math.cos(t) * (r + 1), oy + math.sin(t) * (r + 1), z), space) - p)
         return ([PD.group(out, blend=0.006, **self.seat(space))] if group else out), sampler
 
-    def tabard(self, half=0.185, z_hem=0.72, clear=0.034, belt=None, n=27, thick=0.014, neck=(0.078, 1.425), flare=0.05, fold=0.014, per=5.5,
+    def tabard(self, half=0.185, z_hem=0.72, clear=0.034, belt=None, n=27, thick=0.014, neck=(0.074, 1.43), flare=0.05, fold=0.014, per=5.5,
                tatter=0.08, seed=0, over=1.8, spread=0.1):
         """A tabard: one length of cloth with a hole for the head, hung over both shoulders to a torn hem before and
         behind, belted. belt=(z, clear); neck=(half its width, how low it is cut in front). Heights in hf of the lower
@@ -215,6 +215,9 @@ class Wearer:
         amp = [rnd.uniform(0.6, 1.15) for _ in range(12)]
         out, surf = [], {}
         over_z = {}
+
+        def breast(x, z):               # above its first row the cloth climbs the breastbone to the neck's edge
+            return max(float(self.cast([(x, 0.0, z)], [(0.0, -1.0, 0.0)], clear * 0.9, 'lower')[0]), 0.03)
         for y in (-0.055, -0.01, 0.04):     # the ridge of the shoulders
             r = self.cast([(x, y, 1.15 * hf) for x in X], [(0, 0, 1)] * n, clear * 0.85, 'lower')
             over_z[y] = 1.15 * hf + r
@@ -253,11 +256,11 @@ class Wearer:
                 R, Z, XX = surf[side]
                 pts = [Vector((float(XX[j, i]), side * float(R[j, i]), float(Z[j, i]))) for j in range(rows)]
                 ends[side] = pts
-            cut = neck[1] * hf - 0.045 * hf * (abs(x) / neck[0]) ** 2.0
+            cut = neck[1] * hf + 0.05 * hf * (abs(x) / neck[0]) ** 2.0
             if abs(x) < neck[0]:            # the neck hole: each length starts below it
                 fr_ = [p for p in ends[-1.0] if p.z < cut - 0.012]
-                y0 = float(np.interp(-cut, [-p.z for p in ends[-1.0]], [p.y for p in ends[-1.0]]))
-                out.append((-1.0, limb([Vector((x, y0, min(cut, top + 0.02)))] + fr_, [sec] * (len(fr_) + 1), blend=thick * 0.6)))
+                up_ = [Vector((x, -breast(x, h), h)) for h in ((cut, (cut + top) / 2) if cut > top + 0.03 else (cut,) if cut > top + 0.008 else ())]
+                out.append((-1.0, limb(up_ + fr_, [sec] * (len(up_) + len(fr_)), blend=thick * 0.6)))
                 out.append((1.0, limb(ends[1.0], [sec] * rows, blend=thick * 0.6)))
             else:
                 ridge = [Vector((x, y, float(over_z[y][i]))) for y in (-0.055, -0.01, 0.04)]
@@ -266,6 +269,8 @@ class Wearer:
                 out.append((1.0, limb([ridge[0] + Vector((0, 0.02, 0)), ridge[1], ridge[2]] + ends[1.0], [sq, sq, sq] + [sec] * rows, blend=thick * 0.6)))
 
         def sampler(x, z, side=-1.0, lift=0.0):
+            if side < 0 and z > top + 0.004:
+                return Vector((x, -(breast(x, z) + thick * 0.5 + lift), z))
             R, Z, XX = surf[side]
             r = [float(np.interp(x, X, R[j])) for j in range(rows)]
             h = [float(np.interp(x, X, Z[j])) for j in range(rows)]
@@ -282,11 +287,11 @@ class Wearer:
             sec.append((u * self.hf, w + grow, (tf + tb) / 2 + grow, (tb - tf) / 2))
         return PD.group([FM.tube(sec, 0.05)], **self.seat('upper'))
 
-    def quilted_trunk(self, clear=0.012, n=42, thick=0.03, u0=0.985, u1=1.53, jitter=0.0014, seed=1, **kw):
+    def quilted_trunk(self, clear=0.012, n=30, thick=0.03, u0=0.985, u1=1.53, jitter=0.0014, seed=1, **kw):
         """A quilted jack's body: stuffed channels side by side from the collar to the waist, crumpled where it bends."""
-        opt = dict(rows=11, rest=False, even=True, thick=thick, over=1.3, blend=0.003, closed=True, jitter=jitter, seed=seed)
+        opt = dict(rows=11, rest=False, even=True, thick=thick, over=1.24, blend=0.003, closed=True, jitter=jitter, seed=seed)
         opt.update(kw)
-        opt.setdefault('swell', (1.1 * self.hf, 0.012, 0.055))
+        opt.setdefault('swell', (1.1 * self.hf, 0.0 if self.fem else 0.007, 0.055))
         sh = self.hang([360.0 * k / n for k in range(n)], u1 * self.hf, u0 * self.hf, clear - thick * 0.5 + 0.004, group=False, **opt)[0]
         rnd = random.Random(seed)
         for k in range(3):              # soft creases across the belly, where the belt gathers it and the body bends
@@ -318,7 +323,7 @@ class Wearer:
     def arm(self, side):
         return self.J['sh_' + side], self.J['el_' + side], self.J['wr_' + side]
 
-    def sleeve(self, side, grow=(0.02, 0.02, 0.018, 0.014), end=1.0, quilt=True, seed=0, start=0.0, upper_end=None, n=13):
+    def sleeve(self, side, grow=(0.02, 0.02, 0.018, 0.014), end=1.0, quilt=True, seed=0, start=0.0, upper_end=None, n=11):
         """A sleeve down a posed arm to `end` of the forearm (or, with upper_end, only that far down the upper arm):
         quilted in channels lengthwise, or loose, in slanting folds that gather at the elbow and the cuff."""
         rnd = random.Random(seed + (1 if side == 'l' else 0))
@@ -394,8 +399,9 @@ class Wearer:
             z = L * t0 + pitch * (k + 0.5)
             e = lerp(r0, r1, z / L) + rnd.uniform(-0.001, 0.0025) + (0.007 * math.sin(math.pi * min(1.0, z / L * 1.7)) if ry != 1.0 else 0.0)
             ph, tl = rnd.uniform(0, 360) * 0.25, tilt * rnd.uniform(0.7, 1.25)
-            out.append(FM.ring(z, e, e * ry, pitch * wide, thick, n=14, blend=0.0014,
-                               wave=lambda q, ph=ph, tl=tl: tl * math.sin(math.radians(q + ph))))
+            wv = (lambda q, ph=ph, tl=tl: tl * math.sin(math.radians(q + ph)))
+            out.append(FM.ring(z, e, e * ry, pitch * wide, thick, n=14, blend=0.0014, wave=wv))
+            out.append(FM.ring(z + pitch * 0.46, e + 0.0035, (e + 0.0035) * ry, 0.009, thick * 0.8, n=14, blend=0.0014, wave=wv))
         return PD.group(out, **FM.seat(a, b - a), **kw)
 
     # ------------------------------------------------------------------------------------------ from the belt down
@@ -565,7 +571,7 @@ class Wearer:
         P = [Vector((p.x, side * (float(r[i]) + (0.002 if i % 3 == 1 else -0.004)), p.z)) for i, p in enumerate(Q)]
         return PD.group([limb(P[i:i + 3], d) for i in range(0, len(P), 3)], blend=0.001, **self.seat(space))
 
-    def trunk_patch(self, outline, clear=0.018, n=42, thick=0.03, space='upper', side=-1.0, **kw):
+    def trunk_patch(self, outline, clear=0.018, n=30, thick=0.03, space='upper', side=-1.0, **kw):
         """A piece of other cloth lying on a quilted trunk: its own channels again, a little proud, kept inside `outline`
         (x, z of the space)."""
         zs = [z for _, z in outline]
@@ -597,28 +603,38 @@ class Wearer:
         seat = FM.seat(el, wr - el)
         return PD.group(hide, blend=0.004, **seat), PD.group(lace, blend=0.001, **seat)
 
-    def spaulder(self, side, size=1.0, lames=3, roll=0.012, grow=0.034, high=1.16):
-        """A shoulder piece: a cap lying over the joint and lames down the arm, each with a turned edge. Returns (plates,
-        rivet points in the figure)."""
+    def spaulder(self, side, size=1.0, edges=(50.0, 76.0, 100.0, 122.0), step=0.0055, lip=0.011, grow=0.026, high=0.9, scallop=0.0, crest=True):
+        """A shoulder piece: lames from the top of the shoulder down over the arm, each lying over the next with a turned
+        lip and the dark gap under it. edges: how far down from the crown (degrees) each lame ends; scallop (m): its edge
+        cut in tongues, for hide. Returns (plates, rivet points in the figure)."""
         s = 1.0 if side == 'l' else -1.0
         sh, el, _ = self.arm(side)
         q = (self.f['deltoid'] + grow) * size
-        up = -(el - sh).normalized() + Vector((s * 0.2, 0.0, 0.25))
-        P = sh + Vector((s * 0.006, 0.0, 0.004))
+        up = -(el - sh).normalized() + Vector((s * 0.12, -0.12, 0.18))
+        P = sh + Vector((s * 0.01, -0.003, -0.002))
         big = [(-0.4, -0.4), (0.4, -0.4), (0.4, 0.4), (-0.4, 0.4)]
-        dome = [PD.ball((0, 0, 0), (2 * q, 2.06 * q, 2 * high * q)), PD.ball((-s * 0.36 * q, 0.0, 0.1 * q), (1.7 * q, 1.9 * q, 1.9 * q), blend=0.03),
-                PD.cut(PD.slab(big, 0.3, on='xy', at=(0, 0, -0.15 + 0.1 * q)), blend=0.002),
-                FM.ring(0.1 * q, 1.0 * q, 1.03 * q, roll, roll, n=18, blend=0.003),
-                PD.raise_(PD.ball((s * 0.5 * q, -0.5 * q, 0.7 * q), 0.6 * q), by=-0.006, blend=0.03)]
-        for k in range(lames):
-            z, r = (-0.12 - 0.34 * k) * q, (0.985 - 0.06 * k) * q
-            dome.append(PD.group([FM.ring(z, r, r * 1.03, 0.42 * q, 0.012, n=18), FM.ring(z - 0.18 * q, r + 0.002, r * 1.03 + 0.002, roll * 0.8, roll * 0.9, n=18, blend=0.002)], blend=0.0015))
-        riv = []
-        for a in (-150, -112, -68, -30):
-            t = math.radians(a)
-            for z, r in ((0.2 * q, 1.0), (-0.12 * q, 1.03)):
-                riv.append(P + (A.frame(up) @ Vector((r * q * math.cos(t), r * 1.03 * q * math.sin(t), z)).to_4d()).to_3d())
-        return PD.group(dome, blend=0.003, **FM.seat(P, up)), riv
+        F = A.frame(up)
+        n = len(edges)
+        plates, riv = [], []
+        for k in reversed(range(n)):        # the lowest first, so that each blends only with what lies under it
+            R = q + step * (n - 1 - k)
+            t = math.radians(edges[k])
+            z, r = high * R * math.cos(t), R * math.sin(t)
+            plates.append(PD.group([PD.ball((0, 0, 0), (2 * R, 2.08 * R, 2 * high * R)), PD.cut(PD.slab(big, 0.5, on='xy', at=(0, 0, z - 0.25)), blend=0.001),
+                                    FM.ring(z + 0.001, r - 0.001, 1.04 * r - 0.001, lip, lip * 0.95, n=24, blend=0.002, wave=(lambda a: scallop * abs(math.sin(math.radians(a * 5)))) if scallop else None)],
+                                   blend=0.0015))
+            for a in ((-158.0, -128.0, -52.0, -22.0) if s < 0 else (-158.0, -128.0, -52.0, -22.0)):
+                h = math.radians(a)
+                tz = t - 0.17
+                zz, rr = high * (R + 0.001) * math.cos(tz), (R + 0.001) * math.sin(tz)
+                riv.append(P + (F @ Vector((rr * math.cos(h), rr * 1.04 * math.sin(h), zz)).to_4d()).to_3d())
+        if crest:                           # a raised rib over the crown, front to back
+            R = q + step * (n - 1)
+            plates.append(limb([(0.0, -1.03 * R * math.sin(math.radians(w)), high * R * math.cos(math.radians(w))) for w in (-46, -25, 0, 25, 46)], [0.008, 0.012, 0.014, 0.012, 0.008], blend=0.006))
+        R = q + step * (n - 1)
+        plates += [PD.raise_(PD.ball((s * 0.45 * R, -0.62 * R, 0.55 * R), 0.62 * R), by=-0.006, blend=0.026), PD.raise_(PD.ball((-s * 0.3 * R, -0.85 * R, 0.1 * R), 0.5 * R), by=-0.004, blend=0.02),
+                   PD.raise_(limb([(s * 0.1 * R, -0.75 * R, 0.75 * R), (s * 0.5 * R, -0.9 * R, 0.3 * R)], [(0.005, 0.03, 0.02), (0.005, 0.03, 0.02)]), by=-0.0045, blend=0.003)]
+        return PD.group(plates, blend=0.0015, **FM.seat(P, up)), riv
 
     def leather_trunk(self, clear=0.015, u0=0.98, u1=1.5, thick=0.02, seed=0, space='upper', extra=(), seams=(-42.0, -138.0, 90.0)):
         """A jerkin's body: heavy leather drawn close, creased across the belly, its panels joined in raised seams.
@@ -688,7 +704,7 @@ def stitches(outline, every=0.026, L=0.014, seed=0):
     return out
 
 
-def rag_end(path, w0=0.05, w1=0.03, t=0.008, folds=2, flat=(1.0, 0.0, 0.0), seed=0, tear=True):
+def rag_end(path, w0=0.05, w1=0.03, t=0.008, folds=2, flat=(1.0, 0.0, 0.0), seed=0, tear=True, over=1.55):
     """A strip of torn cloth streaming along `path` (points): `folds` rolls side by side, their ends torn uneven."""
     rnd = random.Random(seed)
     P = [Vector(p) for p in path]
@@ -704,7 +720,7 @@ def rag_end(path, w0=0.05, w1=0.03, t=0.008, folds=2, flat=(1.0, 0.0, 0.0), seed
             w = lerp(w0, w1, v)
             wig = 0.004 * math.sin(3.0 * v + 2.1 * k + seed)
             pts.append(P[i] + ax * (u * w) + Vector((0, (-1) ** k * t * 0.45 + wig, wig)))
-            q = w / folds * 1.55
+            q = w / folds * over
             e = Vector((abs(ax.x) * q + t, abs(ax.y) * q + t, abs(ax.z) * q + t)) * (1.0 if i < cut - 1 else 0.55)
             ds.append(tuple(e))
         out.append(limb(pts, ds, blend=0.004))
@@ -794,7 +810,7 @@ def _hood_rho(z, th):
     return best
 
 
-def hood(s, thick=0.011, neck_to=-0.17, seed=0, lip=0.017):
+def hood(s, thick=0.013, neck_to=-0.17, seed=0, lip=0.017):
     """A hood worn low, in head space times s: a shell of heavy cloth over the skull, its peak out over the brow, folds
     hanging from the crown, a rolled lip round the face, open to the jaw."""
     rnd = random.Random(seed)
@@ -822,6 +838,14 @@ def hood(s, thick=0.011, neck_to=-0.17, seed=0, lip=0.017):
         th = math.radians(np.interp(z, *HOOD_OPEN))
         q = _hood_rho(z, th) + thick * 0.5
         edge.append((q * math.sin(th), HOOD_AXIS - q * math.cos(th), z))
+    for sd in (-1.0, 1.0):              # creases drawn back from the brow
+        for z0, y0, d in ((0.05, -0.085, 0.0), (0.09, -0.06, 0.004), (0.015, -0.06, 0.006)):
+            sh.append(PD.raise_(limb([S((sd * 0.07, y0, z0)), S((sd * (0.1 + d), y0 + 0.05, z0 + 0.012)), S((sd * 0.1, y0 + 0.11, z0 - 0.012))], [0.01 * s, 0.018 * s, 0.01 * s]), by=0.005, blend=0.014))
+    top_ = [(0.0, -0.118, 0.062), (0.0, -0.088, 0.115), (0.0, -0.04, 0.145), (0.0, 0.03, 0.15), (0.0, 0.1, 0.11), (0.0, 0.165, 0.02), (0.0, 0.14, -0.05)]
+    sh.append(limb([S(p) for p in top_], 0.0075 * s, on_surface=0.0, blend=0.004))      # the seam over its crown
+    for x, z in ((-0.03, 0.105), (0.035, 0.1), (-0.055, 0.075), (0.02, 0.13)):          # and the cloth sagging from it
+        sh.append(PD.raise_(limb([S((x, -0.1, z)), S((x * 1.7, -0.06, z - 0.004)), S((x * 2.2, 0.0, z - 0.02))], [0.01 * s, 0.018 * s, 0.01 * s]), by=0.0045, blend=0.014))
+    sh.append(PD.raise_(PD.ball(S((0.0, 0.0, 0.05)), 0.4 * s), by=0.0018, rough=0.045, blend=0.03))
     q = _hood_rho(0.018, 0.0) + thick * 0.6
     loop = [S(p) for p in edge] + [S((0.0, HOOD_AXIS - q - 0.004, 0.02))] + [S((-x, y, z)) for x, y, z in reversed(edge)]
     sh.append(limb(loop, lip * s, blend=0.004))
@@ -877,8 +901,8 @@ def kettle_hat(brim=0.056, drop=0.026, seed=0):
             PD.group([PD.ball((0, 0, 0), (2 * rx, 2 * ry, 2 * rz)), PD.cut(PD.slab(big, 0.3, on='xy', at=(0, 0, zr - 0.152)), blend=0.001)], blend=0.001)]
     iron = [PD.group([PD.group(iron, blend=0.004), PD.cut(PD.ball((0, 0, -0.004), (2 * rx - 0.028, 2 * ry - 0.028, 2 * rz - 0.036)), blend=0.001)], blend=0.001)]
     iron += [limb(edge + [edge[0]], 0.0095, blend=0.002),
-             PD.raise_(PD.ball((-0.045, -0.06, 0.062), 0.055), by=-0.009, blend=0.026),
-             PD.raise_(PD.ball((0.07, 0.03, 0.05), 0.04), by=-0.007, blend=0.02),
+             PD.raise_(PD.ball((-0.045, -0.06, 0.062), 0.05), by=-0.0055, blend=0.034),
+             PD.raise_(PD.ball((0.07, 0.03, 0.05), 0.04), by=-0.005, blend=0.024),
              PD.raise_(PD.ball((0.1, -0.1, zr - drop), 0.09), by=-0.0015, rough=0.05, blend=0.03)]
     e = 0.0015
     over = [(0.0, -(ry + e) * math.cos(t), (rz + e) * math.sin(t)) for t in [math.pi * (0.02 + 0.96 * k / 10) for k in range(11)]]

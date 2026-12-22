@@ -1,0 +1,20 @@
+partdown 2
+part "iron2 m" {
+  material "PLA"
+  color "#4b4642"
+  made by print
+  body = sculpt([
+    group([
+    group([
+    slab(polygon([[-32, -32], [32, -32], [32, 32], [-32, 32]], corner: 10), 13, on: xz, round: 6),
+    cut(slab(polygon([[-19, -19], [19, -19], [19, 19], [-19, 19]], corner: 4), 50, on: xz)),
+    limb([[-26, -6, 0], [26, -6, 0]], d: 8)
+  ], at: [-12, -132.25, 0]),
+    ball([185.39, -22.96, 0], d: 12.5),
+    ball([88.38, -116.77, 0], d: 12.5),
+    ball([-88.38, -116.77, 0], d: 12.5),
+    ball([-185.39, -22.96, 0], d: 12.5),
+    ball([-185.39, 22.96, 0], d: 12.5)
+  ], at: [0, -9.96, 1035.75], turn: [9.00 deg, 0.00 deg, 0.00 deg])
+  ], blend: 1, detail: 2)
+}

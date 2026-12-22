@@ -46,9 +46,12 @@ def band(points, normals, w=0.036, t=0.011, edge=1.0, **kw):
 class Hang:
     """Cloth on a drape's surface, folded. n: about how many folds there would be round a full circle; depth: how far a
     fold stands out at the hem (m); start: how much of that it already has at the top; press: lines of points (figure
-    space) that hold the folds down, `reach` metres to each side (a strap across the cloth)."""
+    space) that hold the folds down, `reach` metres to each side (a strap across the cloth); calm: (from, to), angles
+    between which the cloth lies in close and nearly flat (behind a shoulder, where a fold's end would stand up alone
+    over the outline)."""
 
-    def __init__(self, drape, n=11, depth=0.02, start=0.15, power=0.8, seed=0, drift=5.0, ragged=0.03, press=(), reach=0.045):
+    def __init__(self, drape, n=11, depth=0.02, start=0.15, power=0.8, seed=0, drift=5.0, ragged=0.03, press=(), reach=0.045, calm=None):
+        self.calm = calm
         self.d, self.depth, self.start, self.power, self.drift, self.reach = drape, depth, start, power, drift, reach
         rnd = random.Random(seed)
         self.rnd = rnd
@@ -97,6 +100,10 @@ class Hang:
         r, z = self._grid(self._R, a, t), self._grid(self._Z, a, t)
         g = self.depth * (self.start + (1.0 - self.start) * t ** self.power)
         off = g * (0.55 if env else self.fold(a, t))
+        if self.calm:
+            b, (c0, c1) = (a + 180.0) % 360.0 - 180.0, self.calm
+            k = min(max(min(b - c0, c1 - b) / 8.0, 0.0), 1.0)
+            off = off * (1.0 - 0.8 * k) - g * 0.55 * k
         if self.press and not env:
             q = math.radians(a)
             p = np.array((r * math.cos(q), self.d.oy + r * math.sin(q), z))
@@ -313,6 +320,26 @@ def grip(size=1.0, thumb=1.0, d=0.0235):
     return glove, fingers
 
 
+def loose(size=1.0, thumb=1.0, d=0.0235):
+    """The half-gloved hand shut loosely at the thigh, in hand_frame's axes: grip's palm, the fingers let down long and
+    their tips closed on the thumb's. Returns (glove, fingers)."""
+    s = size
+    glove, _ = grip(size, thumb, d)
+    glove = glove[:5] + [PD.ball((0.0, -0.016 * s, 0.1 * s), (0.074 * s, 0.036 * s, 0.076 * s), blend=0.004)]      # no gap through it
+    fingers = [PD.ball((0.0, -0.004 * s, 0.056 * s), (0.08 * s, 0.03 * s, 0.076 * s))]
+    for k in range(4):
+        x = (-0.0325 + 0.0215 * k) * thumb
+        L = (0.97, 1.04, 1.02, 0.91)[3 - k]
+        path = [Vector((x, 0.007, 0.086)) * s, Vector((x * 0.96, -0.004, 0.126 * L)) * s, Vector((x * 0.86, -0.024, 0.155 * L)) * s, Vector((x * 0.76, -0.044, 0.163 * L)) * s]
+        fingers.append(PD.limb(path, [d * s, d * 0.96 * s, d * 0.88 * s, d * 0.76 * s], blend=0.0015))
+        glove.append(PD.limb([path[0], path[0].lerp(path[1], 0.72)], [0.029 * s, 0.0275 * s], blend=0.003))
+        glove.append(PD.ball((x * s, 0.017 * s, 0.088 * s), 0.02 * s, blend=0.004))
+    t = [Vector((0.036 * thumb, 0.0, 0.024)) * s, Vector((0.053 * thumb, -0.019, 0.066)) * s, Vector((0.043 * thumb, -0.041, 0.108)) * s, Vector((0.027 * thumb, -0.052, 0.137)) * s]
+    fingers.append(PD.limb(t, [0.031 * s, 0.027 * s, 0.0235 * s, 0.019 * s], blend=0.003))
+    glove.append(PD.limb([t[0], t[0].lerp(t[1], 0.75)], [0.037 * s, 0.032 * s], blend=0.005))
+    return glove, fingers
+
+
 def rest(size=1.0, thumb=1.0):
     """The same half-gloved hand hanging at ease, in hand_frame's axes (the palm toward -Y): fingers together, curled in.
     Returns (glove, fingers)."""
@@ -350,23 +377,33 @@ def boot(ankle, s, fl, fb, hf, r_top, r_ank, z_top):
     lean = Vector((an.x + s * -0.004, an.y - 0.004))
     upper = [PD.limb([(lean.x, lean.y, top), (lean.x, lean.y + 0.002, top * 0.72), (an.x, an.y + 0.002, 0.095), P(0, 0.012, 0.058)],
                      [2 * r_top, 2 * r_ank + 0.012, 2 * r_ank + 0.01, (0.088 * w, 0.1 * k, 0.09)]),
-             PD.limb([P(0, 0.03 * k, 0.046), P(0.0, -0.05 * k, 0.05), P(s * 0.004, -0.13 * k, 0.038), P(s * -0.004, -0.196 * k, 0.032)],
-                     [(0.076 * w, 0.075 * k, 0.074), (0.082 * w, 0.09, 0.084), (0.1 * w, 0.09, 0.058), (0.072 * w, 0.06, 0.044)], blend=0.018),
+             PD.limb([P(0, 0.03 * k, 0.046), P(0.0, -0.05 * k, 0.05), P(s * 0.004, -0.13 * k, 0.036), P(s * -0.006, -0.198 * k, 0.03)],
+                     [(0.074 * w, 0.075 * k, 0.074), (0.078 * w, 0.09, 0.082), (0.09 * w, 0.09, 0.054), (0.06 * w, 0.056, 0.04)], blend=0.018),
              PD.limb([P(0, -0.03 * k, 0.108), P(0, -0.08 * k, 0.078), P(s * 0.002, -0.13 * k, 0.06)], [0.05, 0.046, 0.034], blend=0.025)]
     rng = random.Random(int(s) + 5)
     for z, r, d in ((0.085, r_ank + 0.004, 0.015), (0.108, r_ank + 0.005, 0.017), (0.133, r_ank + 0.006, 0.015)):       # it slouches in rolls
         ph = rng.uniform(0, TAU)
         upper.append(FM.ring(z, r, r * 1.04, d, d, n=12, wave=lambda q, ph=ph: 0.007 * math.sin(math.radians(q) * 2 + ph), at=(an.x, an.y + 0.002, 0.0), blend=0.007))
-    upper.append(PD.limb([P(0, -0.085 * k, 0.1), P(s * 0.002, -0.13 * k, 0.07), P(s * -0.002, -0.17 * k, 0.058), P(s * -0.004, -0.212 * k, 0.036)], 0.009, blend=0.006))      # the vamp's seam
-    for y in (-0.082, -0.102):                                                             # and creases where the toes bend
-        upper.append(PD.raise_(PD.limb([P(-0.05 * w, y * k, 0.05), P(0, (y - 0.006) * k, 0.082), P(0.05 * w, y * k, 0.05)], 0.007), by=-0.004, blend=0.006))
+    seam = [(-0.037, -0.082, 0.071), (-0.0385, -0.115, 0.0605), (-0.034, -0.15, 0.054), (-0.02, -0.182, 0.0485), (0.0, -0.194, 0.0465),
+            (0.02, -0.182, 0.0485), (0.034, -0.15, 0.054), (0.0385, -0.115, 0.0605), (0.037, -0.082, 0.071)]
+    seam = [Vector(P((x + s * 0.002) * w, y * k, z)) for x, y, z in seam]
+    upper.append(PD.limb(seam, 0.0085, blend=0.004))                                       # the vamp sewn in round the toes,
+    mid = Vector(P(0.0, -0.12 * k, 0.05))
+    for i in range(1, len(seam) - 1):                                                      # and the wool-greased hide gathered to it
+        for f in (0.0, 0.5):
+            p = seam[i].lerp(seam[i + 1], f) if i < len(seam) - 1 else seam[i]
+            o = Vector((p.x - mid.x, p.y - mid.y, 0.0)).normalized()
+            upper.append(PD.raise_(PD.limb([p + o * 0.004, p + o * 0.017 + Vector((0, 0, -0.011))], 0.0045), by=-0.003, blend=0.004))
+    for y, z in ((-0.07, 0.092), (-0.088, 0.08), (-0.108, 0.069), (-0.128, 0.063)):       # creased where the toes bend
+        j = rng.uniform(-0.006, 0.006)
+        upper.append(PD.raise_(PD.limb([P(-0.032 * w, (y + j) * k, z - 0.012), P(0, (y - 0.005) * k, z), P(0.032 * w, (y - j) * k, z - 0.012)], 0.007), by=-0.0045, blend=0.007))
     upper.append(PD.group([FM.ring(top - 0.012, r_top + 0.004, r_top + 0.004, 0.042, 0.013, n=16, wave=lambda q: 0.005 * math.sin(math.radians(q) * 3 + s)),
                            FM.ring(top - 0.032, r_top + 0.007, r_top + 0.007, 0.011, 0.013, n=16, wave=lambda q: 0.005 * math.sin(math.radians(q) * 3 + s), blend=0.002)],
                           at=(lean.x, lean.y, 0.0), blend=0.002))
     sole = [PD.limb([P(0, 0.034 * k, 0.012), P(0, -0.05 * k, 0.012), P(s * 0.004, -0.13 * k, 0.012), P(s * 0.002, -0.2 * k, 0.014)],
-                    [(0.088 * w, 0.085 * k, 0.022), (0.082 * w, 0.09, 0.022), (0.112 * w, 0.09, 0.022), (0.082 * w, 0.064, 0.022)]),
+                    [(0.088 * w, 0.085 * k, 0.022), (0.082 * w, 0.09, 0.022), (0.1 * w, 0.09, 0.022), (0.07 * w, 0.062, 0.022)]),
             PD.limb([P(0, 0.032 * k, 0.026), P(0, -0.05 * k, 0.025), P(s * 0.004, -0.13 * k, 0.024), P(s * 0.002, -0.199 * k, 0.024)],
-                    [(0.093 * w, 0.09 * k, 0.008), (0.088 * w, 0.09, 0.008), (0.118 * w, 0.09, 0.008), (0.088 * w, 0.07, 0.008)], blend=0.0015)]
+                    [(0.093 * w, 0.09 * k, 0.008), (0.088 * w, 0.09, 0.008), (0.106 * w, 0.09, 0.008), (0.076 * w, 0.068, 0.008)], blend=0.0015)]
     straps = [PD.limb([P(sx * 0.054 * w, -0.1 * k, 0.034), P(sx * 0.042 * w, -0.084 * k, 0.074), P(0.0, -0.06 * k, 0.1235), P(-sx * 0.039 * w, -0.022 * k, 0.108), P(-sx * 0.047 * w, 0.014, 0.078)],
                       [(0.013, 0.02, 0.013)] * 5) for sx in (-1.0, 1.0)]
     straps += [FM.ring(0.1, r_ank + 0.0145, r_ank + 0.0155, 0.02, 0.012, n=14, wave=lambda q: 0.008 * math.sin(math.radians(q)), at=(an.x, an.y + 0.002, 0.0)),

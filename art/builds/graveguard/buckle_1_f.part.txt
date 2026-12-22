@@ -1,0 +1,12 @@
+partdown 2
+part "buckle 1 f" {
+  material "PLA"
+  color "#75604c"
+  made by print
+  body = sculpt([
+    group([
+    limb([[-36, 0, -36], [36, 0, -36], [36, 0, 36], [-36, 0, 36], [-36, 0, -36]], d: 14),
+    limb([[-36, -4, 0], [34, -8, 0]], d: 10)
+  ], at: [-35, -185.53, 1028.1], turn: [0.00 deg, 0.00 deg, -6.00 deg], blend: 3)
+  ], blend: 2, detail: 2)
+}

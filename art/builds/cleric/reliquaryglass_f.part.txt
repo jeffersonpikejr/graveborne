@@ -1,0 +1,11 @@
+partdown 2
+part "reliquaryglass f" {
+  material "PLA"
+  color "#7a1f16"
+  made by print
+  body = sculpt([
+    group([
+    ball([0, -13, 0], d: [17, 11, 31])
+  ], at: [32.1, -172.03, 1188.64], turn: [-6.85 deg, 2.98 deg, 9.64 deg])
+  ], blend: 1, detail: 1.8)
+}

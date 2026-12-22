@@ -141,17 +141,20 @@ class Flesh:
 
 # ------------------------------------------------------------------------------------------------ fur
 def pelt(flesh, box, region, flow, seed=0, spacing=0.024, length=(0.06, 0.1), width=(0.02, 0.028), lift=(0.008, 0.02),
-         n=26000, most=700, sag=0.25, under=True):
+         n=26000, most=700, sag=0.25, under=True, part=(1.0, 1.9)):
     """Matted fur on a Flesh: tufts at least `spacing` apart over the box where region(P, N) (0..1, a chance) allows.
-    flow(P, N): which way the coat runs. Each tuft is a tapering limb: rooted under the skin, swelling, its tip lifted.
-    Returns the shapes, in two lists (the coat, and one tuft in four for a paler guard hair)."""
+    flow(P, N): which way the coat runs. Each tuft is a tapering limb: rooted under the skin, swelling, its tip lifted,
+    with a finer strand parting from it. Where the chance is low the tufts are short and stand apart, with no undercoat:
+    a patch frays out into bare hide. Returns the shapes, in two lists (the coat, and one tuft in four for a paler
+    guard hair)."""
     rnd = np.random.default_rng(seed)
     lo, hi = _v(*box[0]), _v(*box[1])
     P = rnd.uniform(0, 1, (n, 3)).astype(np.float32) * (hi - lo) + lo
     P = P[np.abs(flesh.sdf(P)) < 0.02]
     P, N = flesh.snap(P, steps=5)
-    ok = region(P, N) > rnd.uniform(0, 1, len(P))
-    P, N = P[ok], N[ok]
+    W_ = region(P, N)
+    ok = W_ > rnd.uniform(0, 1, len(P))
+    P, N, W_ = P[ok], N[ok], W_[ok]
     keep, cells = [], {}
     for i, p in enumerate(P):
         c = tuple((p / spacing).astype(int))
@@ -163,13 +166,13 @@ def pelt(flesh, box, region, flow, seed=0, spacing=0.024, length=(0.06, 0.1), wi
             break
     if not keep:
         return [], []
-    P, N = P[keep], N[keep]
+    P, N, thick = P[keep], N[keep], np.clip(W_[keep], 0, 1).astype(np.float32)
     m = len(P)
     f = flow(P, N) + rnd.normal(0, 0.22, (m, 3)).astype(np.float32)
     f = f - N * (f * N).sum(1, keepdims=True)
     f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-6)
-    L = rnd.uniform(*length, m).astype(np.float32)
-    W = rnd.uniform(*width, m).astype(np.float32)
+    L = (rnd.uniform(*length, m) * (0.5 + 0.5 * thick)).astype(np.float32)
+    W = (rnd.uniform(*width, m) * (0.7 + 0.3 * thick)).astype(np.float32)
     H = rnd.uniform(*lift, m).astype(np.float32)
     side = np.cross(f, N) * rnd.uniform(-0.25, 0.25, (m, 1)).astype(np.float32)
     rows = [P - N * (W * 0.32)[:, None]]
@@ -181,12 +184,20 @@ def pelt(flesh, box, region, flow, seed=0, spacing=0.024, length=(0.06, 0.1), wi
         q = s
     coat, guard = [], []
     for i in range(m if under else 0):      # the felted undercoat, a flat pad under every tuft
+        if thick[i] < 0.75:
+            continue
         e = Vector(N[i]).to_track_quat('Z', 'Y').to_euler('XYZ')
         coat.append(PD.ball(P[i] - N[i] * 0.002, (spacing * 2.3, spacing * 2.3, 0.013), turn=[math.degrees(a) for a in e], blend=0.006))
     for i in range(m):
         w = float(W[i])
         shape = PD.limb([tuple(r[i]) for r in rows], [w * 0.8, w, w * 0.72, max(w * 0.2, 0.004)])
-        (guard if rnd.random() < 0.24 else coat).append(shape)
+        to = guard if rnd.random() < 0.24 else coat
+        to.append(shape)
+        o = np.cross(f[i], N[i]) * rnd.choice((-1.0, 1.0)) * w
+        k = rnd.uniform(0.7, 1.1)
+        r1, r2, r3 = rows[1][i], rows[2][i], rows[3][i]
+        to.append(PD.limb([tuple(r1 + o * 0.2), tuple(r1 + (r2 - r1) * k + o * 0.75 + N[i] * w * 0.25), tuple(r1 + (r3 - r1) * k + o * rnd.uniform(*part) + N[i] * w * 0.4)],
+                          [w * 0.62, w * 0.55, max(w * 0.16, 0.0038)]))
     return coat, guard
 
 
@@ -300,8 +311,8 @@ def hound(family, tag, q, pose, mats, seed=0, spines=1.0, eye='#9a5cf0', glow=1.
                  PD.limb([cp + _v(0.008, -0.018, -0.02), fp + _v(0.012, -0.02, 0.05)], 0.009, blend=0.005),
                  PD.limb([cp + _v(-0.008, -0.018, -0.02), fp + _v(-0.012, -0.02, 0.05)], 0.009, blend=0.005),
                  PD.ball(st + _v(s * 0.004, -0.02, 0.0), (0.05, 0.036, 0.06), blend=0.012),                     # the stifle
-                 PD.ball(hk + _v(0, 0.026, 0.026), (0.03, 0.034, 0.046), blend=0.01),                           # the hock's point
-                 PD.ball(hk + _v(0, 0.0, 0.0), (0.044, 0.044, 0.046), blend=0.01),
+                 PD.limb([hk + _v(0, 0.006, -0.012), hk + _v(0, 0.02, 0.012), hk + _v(0, 0.024, 0.034)], [0.034, 0.032, 0.026], blend=0.016),                           # the hock's point
+                 PD.ball(hk + _v(0, -0.004, 0.0), (0.042, 0.04, 0.05), blend=0.016),
                  PD.limb([st * 0.6 + hk * 0.4 + _v(0, 0.036, 0.012), st * 0.3 + hk * 0.7 + _v(0, 0.036, 0.018), hk + _v(0, 0.03, 0.03)], [0.026, 0.014, 0.016], blend=0.008),  # the hamstring's cord
                  PD.limb([hk + _v(0.007, -0.016, -0.02), hp + _v(0.011, -0.016, 0.05)], 0.0085, blend=0.005),
                  PD.limb([hk + _v(-0.007, -0.016, -0.02), hp + _v(-0.011, -0.016, 0.05)], 0.0085, blend=0.005),
@@ -314,6 +325,16 @@ def hound(family, tag, q, pose, mats, seed=0, spines=1.0, eye='#9a5cf0', glow=1.
                  PD.raise_(PD.limb([el + fa * 0.06 + _v(0.0, -0.03, 0), el + fa * 0.5 + _v(-s * 0.004, -0.024, 0), el + fa * 0.8 + _v(-s * 0.004, -0.02, 0)], [(0.008, 0.03, 0.02), (0.008, 0.03, 0.02), (0.006, 0.03, 0.02)]), by=-0.005, blend=0.008),
                  PD.raise_(PD.limb([st + sh * 0.08 + _v(s * 0.03, 0.01, 0), st + sh * 0.45 + _v(s * 0.024, 0.014, 0), st + sh * 0.75 + _v(s * 0.016, 0.014, 0)], [(0.04, 0.01, 0.01), (0.04, 0.01, 0.01), (0.03, 0.008, 0.008)]), by=-0.006, blend=0.009),
                  PD.raise_(PD.limb([S_ + _v(s * 0.05, 0.035, 0.06), S_ * 0.5 + el * 0.5 + _v(s * 0.05, 0.022, 0.0)], [(0.05, 0.011, 0.03), (0.05, 0.011, 0.03)]), by=-0.007, blend=0.012))
+        hip = _v(s * 0.075, 0.275, 0.7)
+        for k in range(5):                  # sinew fanning from the hip bone and the sit bone down into the knee
+            g = k / 4.0
+            a_ = hip * (1 - g) + _v(s * 0.06, 0.47, 0.655) * g
+            m_ = H * 0.45 + st * 0.55 + _v(s * 0.06, -0.055 + 0.115 * g, 0.03 - 0.02 * g)
+            e_ = st + _v(s * 0.034, -0.012 + 0.03 * g, 0.045 - 0.03 * g)
+            body.add(PD.limb(B.path([a_, (a_ + m_) / 2 + _v(s * 0.02, 0, 0), m_, (m_ + e_) / 2, e_], -0.0045), [0.012, 0.024, 0.027, 0.021, 0.01], blend=0.012))
+        for z_, k in ((0.7, 0), (0.675, 1)):       # the loin, roped along the backbone
+            body.add(PD.limb(B.path([(s * (0.04 + 0.018 * k), 0.06, z_ + 0.04), (s * (0.036 + 0.018 * k), 0.17, z_ + 0.03), (s * (0.045 + 0.02 * k), 0.3, z_ + 0.03)], -0.002), [0.012, 0.018, 0.012], blend=0.012))
+        body.add(PD.limb(B.path([(s * 0.03, 0.4, 0.74), (s * 0.03, 0.46, 0.71), (s * 0.018, 0.54, 0.64)], -0.002), [0.014, 0.018, 0.01], blend=0.012))
         for p0, p1 in ((H + _v(s * 0.05, -0.02, -0.02), st + _v(s * 0.036, 0.03, 0.03)), (el + _v(s * 0.034, -0.01, -0.01), cp + _v(s * 0.018, -0.014, 0.05)), (st + _v(s * 0.034, 0.0, -0.02), hk + _v(s * 0.016, 0.0, 0.02))):
             mid = (p0 + p1) / 2 + _v(0, rnd.uniform(-0.02, 0.02), 0)
             body.add(PD.limb(B.path([p0, (p0 + mid) / 2 + _v(0, 0.012, 0), mid, (p1 + mid) / 2 - _v(0, 0.01, 0), p1], 0.0005), [0.007, 0.0095, 0.0085, 0.008, 0.005], blend=0.005))   # veins
@@ -393,33 +414,63 @@ def hound(family, tag, q, pose, mats, seed=0, spines=1.0, eye='#9a5cf0', glow=1.
     # ---------------------------------------------------------------- the head
     hd, teeth, meat = S('head', 0.008, 0.003, '#6f7a5e'), [], []
     hs = [PD.ball((0, 0.012, 0.0), (0.126, 0.17, 0.118)),
-          PD.limb([(0, -0.045, 0.05), (0, 0.03, 0.056), (0, 0.09, 0.04)], [0.012, 0.018, 0.02], blend=0.022),               # the crest
+          PD.limb([(0, -0.05, 0.048), (0, 0.01, 0.054), (0, 0.06, 0.042)], [0.012, 0.018, 0.016], blend=0.024),              # the crest
           PD.limb([(0, -0.06, 0.0), (0, -0.15, -0.013), (0, -0.236, -0.02)], [(0.094, 0.06, 0.074), (0.06, 0.05, 0.054), (0.05, 0.036, 0.044)], blend=0.02),
           PD.limb([(0, -0.075, 0.032), (0, -0.155, 0.015), (0, -0.236, 0.001)], [0.022, 0.018, 0.02], blend=0.014),            # the bridge, bone under skin
-          PD.limb([(0.034, -0.112, 0.0), (0.066, -0.06, 0.0), (0.074, 0.0, -0.004), (0.056, 0.052, 0.002)], [0.017, 0.022, 0.022, 0.016], pair=True, blend=0.01),     # the cheekbones
-          PD.limb([(0.012, -0.108, 0.033), (0.036, -0.088, 0.05), (0.06, -0.056, 0.04)], [0.016, 0.02, 0.016], pair=True, blend=0.009),       # brows drawn down
+          PD.limb([(0.034, -0.114, -0.002), (0.058, -0.066, -0.004), (0.063, -0.01, -0.008), (0.054, 0.045, -0.004)], [0.017, 0.022, 0.022, 0.016], pair=True, blend=0.016),     # the cheekbones
+          PD.limb([(0.008, -0.12, 0.024), (0.028, -0.098, 0.046), (0.054, -0.066, 0.043), (0.064, -0.03, 0.03)], [0.014, 0.022, 0.018, 0.012], pair=True, blend=0.011),       # brows drawn down
           PD.ball((0.055, 0.03, -0.034), (0.05, 0.08, 0.06), pair=True, blend=0.02),
           PD.limb([(0.034, -0.085, -0.032), (0.031, -0.15, -0.034), (0.027, -0.205, -0.03), (0.012, -0.243, -0.036)], [0.016, 0.017, 0.02, 0.014], pair=True, blend=0.007),    # the lips, lifted off the fangs
-          PD.raise_(PD.ball((0.052, -0.018, 0.034), (0.034, 0.08, 0.04), pair=True), by=-0.008, blend=0.02),                    # sunken temples
+          PD.raise_(PD.ball((0.052, -0.018, 0.034), (0.034, 0.08, 0.04), pair=True), by=-0.006, blend=0.022),                    # sunken temples
           PD.raise_(PD.ball((0.036, -0.14, -0.004), (0.02, 0.08, 0.02), pair=True), by=-0.004, blend=0.014)]
-    for k in range(4):                      # the snarl: folds run back up the muzzle
-        y = -0.215 + 0.03 * k
-        hs.append(PD.limb([(0.004, y + 0.012, 0.018 + 0.004 * k), (0.018, y + 0.002, 0.012 + 0.003 * k), (0.028, y + 0.012, -0.008)], [0.006, 0.0085, 0.006], pair=True, blend=0.005))
+    for s, ys_ in ((1.0, (-0.206, -0.18, -0.142)), (-1.0, (-0.2, -0.165))):       # the snarl: folds dragged up either side of the bridge, no two alike
+        for y in ys_:
+            y += rnd.uniform(-0.004, 0.004)
+            z = 0.006 + 0.2 * (y + 0.21)
+            hs.append(PD.limb([(s * 0.012, y + 0.01, z + 0.01), (s * rnd.uniform(0.02, 0.024), y + rnd.uniform(-0.002, 0.004), z), (s * 0.03, y + rnd.uniform(-0.004, 0.012), -0.012)], [0.003, rnd.uniform(0.005, 0.0075), 0.0035], blend=0.008))
+        hs.append(PD.limb([(s * 0.024, -0.205, -0.012), (s * 0.034, -0.15, -0.012), (s * 0.044, -0.105, -0.006)], [0.007, 0.01, 0.006], blend=0.01))        # from the nose back under the eye
+        hs.append(PD.limb([(s * 0.05, -0.055, -0.03), (s * 0.058, -0.01, -0.046), (s * 0.05, 0.04, -0.05)], [0.012, 0.02, 0.014], blend=0.014))               # the jaw's muscle, clenched
     hs.append(PD.cut(PD.ball((0.037, -0.094, 0.031), (0.028, 0.03, 0.021), pair=True), blend=0.004))
     jaw = dict(at=tuple(q.JAW), turn=(q.jaw + 5.0, 0.0, 0.0))
     hs.append(PD.group([PD.limb([(0.04, 0.0, -0.004), (0.03, -0.09, -0.017), (0.013, -0.2, -0.02)], [0.036, 0.027, 0.022], pair=True),
                         PD.ball((0, -0.205, -0.021), (0.036, 0.03, 0.026)), PD.ball((0, -0.09, -0.024), (0.05, 0.2, 0.014)),
                         PD.limb([(0.03, -0.075, -0.004), (0.022, -0.15, -0.007), (0.012, -0.2, -0.008)], 0.009, pair=True, blend=0.003)], blend=0.008, **jaw))
-    for s in (1.0, -1.0):                   # the ears: raw, hollow, one of them half gone
+    ears = []
+    for s in (1.0, -1.0):                   # the ears, laid back: furred behind, raw and hollow before, one of them half gone
         torn = s == q.torn
-        k = 0.62 if torn else 1.0
-        e = [PD.limb([(0, 0, -0.01), (0, 0.002, 0.045 * k), (0, 0.006, 0.09 * k), (0, 0.012, 0.13 * k)],
-                     [(0.056, 0.036, 0.03), (0.054, 0.024, 0.03), (0.036, 0.015, 0.03), (0.007, 0.007, 0.008)] if not torn else [(0.056, 0.036, 0.03), (0.054, 0.024, 0.03), (0.046, 0.016, 0.02), (0.03, 0.01, 0.01)]),
-             PD.cut(PD.limb([(0, -0.02, 0.008), (0, -0.013, 0.05 * k), (0, -0.007, 0.1 * k)], [(0.032, 0.026, 0.02), (0.034, 0.022, 0.03), (0.012, 0.012, 0.03)]), blend=0.004),
-             PD.cut(PD.ball((-s * 0.026, 0, 0.07 * k), (0.018, 0.05, 0.014))), PD.cut(PD.ball((s * 0.027, 0, 0.045), (0.014, 0.05, 0.02)))]
+        k = 0.66 if torn else 1.0
+        e = [PD.limb([(0, 0, -0.016), (0, 0.002, 0.03 * k), (0, 0.006, 0.07 * k), (s * 0.004, 0.012, 0.112 * k)],
+                     [(0.06, 0.044, 0.03), (0.064, 0.028, 0.03), (0.046, 0.017, 0.03), (0.009, 0.008, 0.01)] if not torn else [(0.06, 0.044, 0.03), (0.064, 0.028, 0.03), (0.054, 0.018, 0.02), (0.036, 0.011, 0.012)]),
+             PD.cut(PD.limb([(0, -0.024, 0.0), (0, -0.0155, 0.036 * k), (0, -0.009, 0.074 * k)], [(0.042, 0.03, 0.02), (0.044, 0.024, 0.03), (0.018, 0.012, 0.03)]), blend=0.004),
+             PD.cut(PD.ball((-s * 0.03, 0, 0.058 * k), (0.016, 0.05, 0.016)))]
         if torn:
-            e += [PD.cut(PD.ball((x, 0, z), (0.018, 0.06, 0.03))) for x, z in ((-0.016, 0.092), (0.004, 0.082), (0.02, 0.09))]
-        hs.append(PD.group(e, blend=0.004, at=(s * 0.05, 0.036, 0.042), turn=(-26.0, s * 22.0, s * 24.0)))
+            e += [PD.cut(PD.ball((x, 0, z), (0.018, 0.06, 0.03))) for x, z in ((-0.018, 0.086), (0.002, 0.074), (0.02, 0.082))]
+        for i in range(9):                  # hair down its back and along its edges
+            x, z = rnd.uniform(-0.024, 0.024), rnd.uniform(-0.01, 0.06) * k
+            L = rnd.uniform(0.03, 0.05)
+            e.append(PD.limb([(x, 0.012, z), (x * 1.15, 0.021, z + L * 0.45), (x * 1.1 + rnd.uniform(-0.006, 0.006), 0.019, z + L)], [0.013, 0.011, 0.004], blend=0.002))
+        for i in range(5):
+            z = (0.004 + 0.016 * i) * k
+            for d_ in (-1.0, 1.0):
+                x = d_ * (0.031 - 0.0035 * i)
+                e.append(PD.limb([(x * 0.86, 0.0, z), (x * 1.1, 0.001, z + 0.013), (x * 1.16, 0.004, z + 0.03)], [0.012, 0.009, 0.004], blend=0.002))
+        eo = dict(at=(s * 0.047, 0.03, 0.04), turn=(-26.0, s * 24.0, s * 22.0))
+        ears.append(PD.group(e, blend=0.004, **eo))
+        hs.append(PD.group([PD.limb([(0, -0.009, -0.004), (0, -0.006, 0.034 * k), (0, 0.0, 0.074 * k)], [(0.044, 0.014, 0.03), (0.042, 0.011, 0.03), (0.016, 0.007, 0.016)]),
+                            PD.limb([(s * 0.006, -0.013, 0.0), (s * 0.004, -0.01, 0.04 * k)], [0.007, 0.004], blend=0.003)], blend=0.003, **eo))      # its raw lining
+    for s in (1.0, -1.0):                   # the ruff behind the jaw, and a forelock between the ears
+        for i in range(9):
+            g = i / 8.0
+            r_ = _v(s * (0.058 - 0.012 * abs(g - 0.4)), 0.03 + 0.012 * math.sin(5 * g), 0.026 - 0.082 * g)
+            L = rnd.uniform(0.045, 0.07)
+            o = _v(s * rnd.uniform(0.3, 0.7), 1.0, -0.25 - 0.3 * g)
+            o = o / np.linalg.norm(o)
+            ears.append(PD.limb([tuple(r_), tuple(r_ + o * L * 0.5 + _v(s * 0.006, 0, 0)), tuple(r_ + o * L)], [0.016, 0.014, 0.004], blend=0.003))
+    for i in range(12):
+        x, y = rnd.uniform(-0.034, 0.034), rnd.uniform(0.0, 0.055)
+        r_ = _v(x, y, 0.05 - 9.0 * x * x)
+        L = rnd.uniform(0.04, 0.06)
+        ears.append(PD.limb([tuple(r_), tuple(r_ + _v(x * 0.3, L * 0.5, 0.012)), tuple(r_ + _v(x * 0.5, L, 0.004))], [0.015, 0.012, 0.004], blend=0.003))
     hd.add(PD.group(hs, blend=0.008, **ht))
     # teeth, gums, tongue, nose
     for s in (1.0, -1.0):
@@ -454,11 +505,11 @@ def hound(family, tag, q, pose, mats, seed=0, spines=1.0, eye='#9a5cf0', glow=1.
         y, z = P[:, 1], P[:, 2]
         mane = np.clip((z - 0.5) / 0.2, 0, 1) * (0.12 + 0.45 * np.clip((-0.17 - y) / 0.15, 0, 1))
         r = nz(P, 6.0) + mane - patch - 0.1
-        w = np.clip(r / 0.05, 0, 1)
+        w = np.clip((r + 0.035) / 0.1, 0, 1) ** 2
         Q = (P - O) @ Rh
         w = np.where((Q[:, 1] < 0.0) & (np.abs(Q[:, 0]) < 0.12) & (np.abs(Q[:, 2]) < 0.12), 0, w)
-        w = np.where(np.linalg.norm(Q - _v(0, 0.02, 0.0), axis=1) < 0.13, np.where(Q[:, 1] > 0.02 + 0.3 * np.clip(Q[:, 2], 0, 1), np.maximum(w, 0.9), 0), w)
-        w = w * np.clip((z - (0.655 - 0.17 * np.clip((-0.17 - y) / 0.1, 0, 1))) / 0.04, 0, 1)
+        w = np.where(np.linalg.norm(Q - _v(0, 0.02, 0.0), axis=1) < 0.13, np.where(Q[:, 1] > 0.02 + 0.3 * np.clip(Q[:, 2], 0, 1), np.maximum(w, 0.95), 0), w)
+        w = w * np.clip((z - (0.66 - 0.17 * np.clip((-0.33 - y) / 0.1, 0, 1) - 0.06 * np.clip((-0.17 - y) / 0.1, 0, 1))) / 0.04, 0, 1)
         if wc is not None:
             w = np.where((np.linalg.norm((P - wc) / _v(0.08, 0.14, 0.12), axis=1) < 1.0), 0, w)
         if clear is not None:
@@ -471,8 +522,8 @@ def hound(family, tag, q, pose, mats, seed=0, spines=1.0, eye='#9a5cf0', glow=1.
         return np.stack((np.sign(P[:, 0]) * 0.25 * side, np.full(len(P), 1.0), -0.15 - 0.75 * side - 0.5 * np.clip((-0.36 - y) / 0.1, 0, 1)), 1).astype(np.float32)
     mane = lambda P, N: region(P, N) * (P[:, 1] < -0.16)
     rest = lambda P, N: region(P, N) * (P[:, 1] >= -0.16)
-    c1, g1 = pelt(C, ((-0.22, -0.72, 0.42), (0.22, -0.1, 0.95)), mane, flow, seed=seed + 5, spacing=0.0195, length=(0.07, 0.125), width=(0.014, 0.022), lift=(0.016, 0.036))
-    c2, g2 = pelt(C, ((-0.2, -0.2, 0.5), (0.2, 0.56, 0.86)), rest, flow, seed=seed + 6, spacing=0.0185, length=(0.045, 0.085), width=(0.013, 0.019), lift=(0.008, 0.02))
+    c1, g1 = pelt(C, ((-0.22, -0.72, 0.42), (0.22, -0.1, 0.95)), mane, flow, seed=seed + 5, spacing=0.0205, length=(0.07, 0.13), width=(0.0125, 0.0195), lift=(0.014, 0.036))
+    c2, g2 = pelt(C, ((-0.2, -0.2, 0.5), (0.2, 0.56, 0.86)), rest, flow, seed=seed + 6, spacing=0.0195, length=(0.045, 0.09), width=(0.0115, 0.017), lift=(0.008, 0.02))
     extra = []
     for k in range(16):                     # the tail's draggled brush
         u = 0.45 + 0.55 * k / 15.0
@@ -488,25 +539,27 @@ def hound(family, tag, q, pose, mats, seed=0, spines=1.0, eye='#9a5cf0', glow=1.
                 b = base + _v(rnd.uniform(-0.016, 0.016), rnd.uniform(-0.014, 0.01), rnd.uniform(-0.05, 0.05))
                 L = rnd.uniform(0.04, 0.075)
                 extra.append(PD.limb([b, b + unit(dirn) * L * 0.5 + _v(0, 0.012, 0), b + unit(dirn) * L], [0.018, 0.014, 0.004]))
-    fr, gd = S('fur', 0.004, 0.0042, '#4f4a3c'), S('guard', 0.003, 0.0042, '#6a624e')
-    fr.add(*(c1 + c2 + extra))
+    fr, fr2, er, gd = S('fur', 0.0035, 0.0038, '#4f4a3c'), S('fur_back', 0.0035, 0.0038, '#4f4a3c'), S('ears', 0.003, 0.0028, '#4f4a3c'), S('guard', 0.003, 0.0038, '#6a624e')
+    fr.add(*c1)
+    fr2.add(*(c2 + extra))
+    er.add(PD.group(ears, blend=0.003, **ht))
     gd.add(*(g1 + g2))
 
-    parts += [body.mesh(hide, wear=0.008), hd.mesh(hide, wear=0.006), bones.mesh(bone), claws.mesh(horn), flesh.mesh(gore), fr.mesh(fur, wear=0.01)]
+    parts += [body.mesh(hide, wear=0.008), hd.mesh(hide, wear=0.006), bones.mesh(bone), claws.mesh(horn), flesh.mesh(gore), fr.mesh(fur, wear=0.01), fr2.mesh(fur, wear=0.01), er.mesh(fur, wear=0.008)]
     if gd.shapes:
         parts.append(gd.mesh(guard, wear=0.01))
 
     # ---------------------------------------------------------------- the two violet eyes
-    em = M.emissive(tag + '_eye', eye, 3.2 * glow)
+    em = M.emissive(tag + '_eye', eye, 4.6 * glow)
     ey = S('eyes', 0.001, 0.0016, '#9a5cf0')
-    ey.add(PD.group([PD.ball((0.036, -0.09, 0.031), (0.022, 0.022, 0.016), pair=True)], **ht))
+    ey.add(PD.group([PD.ball((0.036, -0.092, 0.03), (0.024, 0.024, 0.018), pair=True)], **ht))
     parts.append(ey.mesh(em))
-    bloom = M.halo(tag + '_eye_bloom', eye, 1.3 * glow, 0.6, 1.6)
+    bloom = M.halo(tag + '_eye_bloom', eye, 2.3 * glow, 0.5, 2.6)
     eyes = []
     for s in (1.0, -1.0):
         e = Vector(q.head_pt(q.EYE * _v(s, 1.0, 1.0)))
         eyes.append(e)
-        b = K.sphere('eye_bloom', tuple(e + Vector(q.Rh @ _v(0.0, -0.008, 0.006))), 0.021, bloom, seg=16, rings=10)
+        b = K.sphere('eye_bloom', tuple(e + Vector(q.Rh @ _v(0.0, -0.008, 0.006))), 0.022, bloom, seg=16, rings=10)
         b.visible_shadow = False
         parts.append(b)
     parts.append(K.glow('eye_glow', Vector(q.head_pt((0.0, -0.16, 0.08))), eye, 0.06 * glow, radius=0.012))
@@ -531,6 +584,106 @@ def sleeve(a, b, r0, r1, seed=0, wrinkles=6, depth=0.011, bulge=0.0, t0=0.0, t1=
     if hem:
         out.append(FM.ring(L * t1, rad(t1) + 0.002, rad(t1) + 0.002, 0.014, 0.012, wave=lambda g: 0.005 * math.sin(math.radians(g * 3)), blend=0.004))
     return PD.group(out, blend=0.01, **FM.seat(tuple(a), Vector(b - a), back), **kw)
+
+
+def mantle(flesh, starts, dirs, length, folds=10, depth=0.018, thick=0.012, lift=0.008, steps=11, out=0.4, swing=0.2, seed=0,
+           closed=True, tears=3, tear=0.3, rim=0.017, over=1.45, blend=0.01, floor=None, rag=0.0):
+    """A cape, or a coat's skirts: strands of cloth let down side by side from `starts` (N, 3), each heading off along its
+    `dirs`, creeping down over the Flesh and hanging free where that falls away. Folds stand out of it, deeper toward the
+    hem; the hem is rolled, torn in `tears` places and ragged all along by `rag`. length: one, or one a strand. Returns (shapes, rows (steps+1, N, 3))."""
+    rnd = np.random.default_rng(seed)
+    P, D = np.array(starts, np.float32), np.array(dirs, np.float32)
+    n = len(P)
+    L = np.full(n, length, np.float32) if not hasattr(length, '__len__') else np.array(length, np.float32)
+    k_ = np.arange(n, dtype=np.float32)
+
+    def gap(c):
+        d = np.abs(k_ - c)
+        return np.minimum(d, n - d) if closed else d
+    L = L * (1.0 + 0.05 * np.sin(k_ / n * 2 * math.pi * 3 + rnd.uniform(0, 6)) + 0.03 * np.sin(k_ / n * 2 * math.pi * 7 + rnd.uniform(0, 6)))
+    for _ in range(tears):
+        c = rnd.uniform(0, n)
+        L = L * (1.0 - tear * rnd.uniform(0.6, 1.2) * np.clip(1.0 - gap(c) / rnd.uniform(1.4, 2.6), 0, 1))
+    L = L * (1.0 - rag * rnd.uniform(0, 1, n) ** 2)
+    F_ = np.zeros((steps + 1, n), np.float32)
+    v = np.linspace(0, 1, steps + 1)
+    for i in range(folds):
+        c = (i + rnd.uniform(0.0, 1.0)) / folds * n
+        w = rnd.uniform(1.0, 2.3)
+        h, v0, drift = rnd.uniform(0.3, 1.0), rnd.choice((0.0, 0.15, 0.3, 0.5)), rnd.uniform(-2.6, 2.6)
+        for j in range(steps + 1):
+            F_[j] = np.maximum(F_[j], h * np.exp(-(gap(c + drift * v[j]) / w) ** 2) * np.clip((v[j] - v0) / 0.3 + 0.12, 0, 1) * (0.35 + 0.65 * v[j]))
+    rows, norms = [P], [D.copy()]
+    free = np.zeros(n, bool)
+    H = D.copy()
+    st = (L / steps)[:, None]
+    for j in range(steps):
+        N = flesh.grad(P)
+        want = D * out + _v(0, 0, -1)
+        t = want - N * (want * N).sum(1, keepdims=True)
+        t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-6)
+        S, Ns = flesh.snap(P + t * st, lift)
+        free |= Ns[:, 2] < -0.05
+        fall = H * swing + _v(0, 0, -1)
+        fall /= np.linalg.norm(fall, axis=1, keepdims=True)
+        Q = P + fall * st
+        sd = flesh.sdf(Q)
+        Q = Q + flesh.grad(Q) * np.clip(lift - sd, 0, 0.05)[:, None]
+        new = np.where(free[:, None], Q, S)
+        a, b = np.roll(new, 1, 0), np.roll(new, -1, 0)        # the weave: a strand keeps near its neighbours
+        if not closed:
+            a[0], b[-1] = new[0], new[-1]
+        new = new * 0.6 + (a + b) * 0.2
+        if floor is not None:
+            new[:, 2] = np.maximum(new[:, 2], floor)
+        h = np.where(free[:, None], H, Ns) * _v(1, 1, 0)
+        ln = np.linalg.norm(h, axis=1, keepdims=True)
+        H = np.where(ln > 0.3, h / np.maximum(ln, 1e-6), H)
+        P = new
+        rows.append(P)
+        norms.append(np.where(free[:, None], H, Ns))
+    R, Nn = np.array(rows), np.array(norms)
+    low = R - Nn * thick * 0.35              # the hollows' own level
+    R = R + Nn * (depth * F_)[:, :, None]
+    T = np.gradient(R, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=2, keepdims=True), 1e-6)
+    a, b = np.roll(R, 1, 1), np.roll(R, -1, 1)
+    if not closed:
+        a[:, 0], b[:, -1] = R[:, 0], R[:, -1]
+    W = np.linalg.norm(b - a, axis=2) * (0.5 if closed else 0.5) * over
+    if not closed:
+        W[:, 0] *= 1.6
+        W[:, -1] *= 1.6
+    side = np.cross(T, Nn)
+    out_ = []
+    for i in range(n):
+        ds = []
+        for j in range(steps + 1):
+            w = max(min(float(W[j, i]), 0.07), thick)
+            q = np.sqrt((w * side[j, i]) ** 2 + (thick * Nn[j, i]) ** 2 + (w * 0.8 * T[j, i]) ** 2)
+            ds.append(tuple(max(float(c), thick) * (0.72 if j == steps else 1.0) for c in q))
+        out_.append(PD.limb([tuple(p) for p in R[:, i]], ds, blend=blend))
+    step = np.linalg.norm(np.diff(R, axis=0), axis=2)
+    for j in range(2, steps + 1):           # the weft: a band across the strands at every step, so no gap opens where they part
+        B_ = low[j] + (R[j] - low[j]) * (0.12 if j < steps else 0.8)
+        ds = []
+        for i in range(n):
+            e = float(step[j - 1, i]) * (1.5 if j < steps else 0.9)
+            q = np.sqrt((e * T[j, i]) ** 2 + (thick * 0.9 * Nn[j, i]) ** 2 + (e * 0.7 * side[j, i]) ** 2)
+            ds.append(tuple(max(float(c), thick * 0.9) for c in q))
+        pts = [tuple(p) for p in B_]
+        if closed:
+            pts, ds = pts + [pts[0]], ds + [ds[0]]
+        for i in range(0, len(pts) - 1, 16):
+            if len(pts[i:i + 17]) > 1:
+                out_.append(PD.limb(pts[i:i + 17], ds[i:i + 17], blend=blend))
+    if rim:
+        hem = [tuple(p) for p in R[-1]]
+        if closed:
+            hem.append(hem[0])
+        for i in range(0, len(hem) - 1, 16):
+            out_.append(PD.limb(hem[i:i + 17], rim, blend=0.004))
+    return out_, R
 
 
 def bands(a, b, r0, r1, t0=0.0, t1=1.0, pitch=0.026, seed=0, thick=0.011, tilt=0.012, back=(0.0, 1.0, 0.0), **kw):

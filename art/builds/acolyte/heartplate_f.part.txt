@@ -1,0 +1,13 @@
+partdown 2
+part "heartplate f" {
+  material "PLA"
+  color "#46474a"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-43, -50], [38, -46], [45, 43], [-36, 50]], corner: 10), 14, on: xz, round: 5),
+    raise(ball([10, -6, 8], d: 55), by: -3.5, rough: 20, blend: 20),
+    raise(limb([[-30, -7, 26], [20, -7, -30]], d: [[4, 20, 4], [4, 20, 4]]), by: -3.5, blend: 3)
+  ], at: [81.56, -159.02, 1185.98], turn: [7.28 deg, 0.00 deg, 14.01 deg], blend: 2)
+  ], blend: 2, detail: 2.2)
+}

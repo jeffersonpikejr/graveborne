@@ -120,17 +120,18 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     # ---------------------------------------------------------------- materials
     wool = G.cloth('ranger_wool', color='#3b4532', blood=0.12, mud=1.9, grime=0.7, seed=31)
     cloak_m = G.cloth('ranger_cloak', color='#2f382a', blood=0.1, mud=2.1, grime=0.8, seed=32)
-    jackc = G.cloth('jack', color='#695b45', blood=0.42, mud=1.5, grime=0.9, seed=33)
+    jackc = G.cloth('jack', color='#7d6e54', blood=0.36, mud=1.3, grime=0.75, seed=33)
     breech = G.cloth('breeches', color='#2f2b26', blood=0.1, mud=1.6, seed=37)
-    wrapc = G.cloth('wraps', color='#585140', blood=0.08, mud=2.6, seed=39)
+    wrapc = G.cloth('wraps', color='#6b6450', blood=0.08, mud=2.6, seed=39)
     jerk = G.leather('jerkin', color='#2f2117', seed=35, crackle=0.1, cells=120.0)
-    boots = G.leather('boots', color='#261c14', mud=2.6, seed=12, crackle=0.22, cells=95.0)
+    boots = G.leather('boots', color='#2c2118', mud=2.8, seed=12, crackle=0.06, cells=140.0)
     gloves = G.leather('gloves', color='#33261b', seed=41, crackle=0.1, cells=120.0)
     bracer_l = G.leather('bracer', color='#553d28', seed=43, crackle=0.1, cells=120.0)
     leather = G.leather('leather', color='#4a3422', seed=11, crackle=0.1, cells=120.0)
     cordm = G.leather('cord', color='#7a6446', seed=44, crackle=0.1)
     brass = G.brass('brass')
     old_gilt = G.brass('old_gilt', color='#4c3b1c', tarnish=1.0, blood=0.25, seed=14, film=0.6)
+    clasp_m = G.brass('clasp_gilt', color='#6e5629', tarnish=0.8, blood=0.15, seed=15, film=0.45)
     wood = G.wood('wood')
     skin = G.skin('ranger_skin', '#94796a' if sex == 'male' else '#9e8476', windburn=0.35, dirt=0.6)
 
@@ -159,37 +160,37 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     for side, s in (('l', 1.0), ('r', -1.0)):
         hp, kn, an = J['hp_' + side], J['kn_' + side], J['an_' + side]
         br_.add(PD.limb([hp + Vector((0, 0, -0.02)), hp.lerp(kn, 0.5), kn + Vector((0, 0.004, 0.035)), kn + Vector((0, 0.004, -0.05 * hf))],
-                        [2 * leg[0] + 0.008, 2 * leg[1] + 0.02, 2 * leg[2] + 0.034, 2 * leg[2] + 0.028]))
+                        [2 * leg[0] + 0.006, 2 * leg[1] + 0.014, 2 * leg[2] + 0.02, 2 * leg[2] + 0.014]))
         d = an - kn
         for k, (dz, r, w, a0, a1, tl) in enumerate(((0.115, 0.03, 0.02, -150, 10, 0.03), (0.06, 0.027, 0.026, -190, -30, -0.026), (0.03, 0.025, 0.022, -110, 40, 0.024),
                                                     (-0.03, 0.023, 0.026, -170, -20, 0.014), (-0.052, 0.02, 0.026, -175, 150, 0.0))):     # bagged over the garter
             if s < 0:
                 a0, a1, tl = -180 - a1, -180 - a0, -tl * 0.7
-            br_.add(PD.group([FM.ring(-dz * hf, leg[2] + r - 0.006, leg[2] + r, w, w * 0.9, a0, a1, n=10, wave=lambda q, a0=a0, a1=a1, tl=tl: tl * (q - a0) / (a1 - a0) - tl / 2)],
+            br_.add(PD.group([FM.ring(-dz * hf, leg[2] + r - 0.015, leg[2] + r - 0.009, w, w * 0.82, a0, a1, n=10, wave=lambda q, a0=a0, a1=a1, tl=tl: tl * (q - a0) / (a1 - a0) - tl / 2)],
                              blend=0.014, **FM.seat(kn, d)))
         a, b = kn.lerp(an, 0.1), kn.lerp(an, 0.86)
 
         def shin(t, ex=0.0):
             u = 0.1 + 0.76 * t
-            prof = [(0.0, leg[2] + 0.01), (0.28, leg[3] + 0.01), (0.5, leg[3] + 0.004), (0.8, leg[4] + 0.014), (1.0, leg[4] + 0.01)]
+            prof = [(0.0, leg[2] + 0.003), (0.28, leg[3] + 0.002), (0.5, leg[3] - 0.002), (0.8, leg[4] + 0.008), (1.0, leg[4] + 0.004)]
             return float(np.interp(u, [p[0] for p in prof], [p[1] for p in prof])) + ex
-        wr_.add(FR.wound(a, b, shin, d=(0.018, 0.018, 0.037), pitch=0.031 * hf, side=s, seed=3 + s))
+        wr_.add(FR.wound(a, b, shin, d=(0.0155, 0.0155, 0.035), pitch=0.03 * hf, side=s, seed=3 + s))
         L = (b - a).length
         for sg in (1.0, -1.0):                      # the thong that holds them, crossed up the shin
             pts = []
             for k in range(49):
                 t = k / 48
                 q = math.radians(-90.0) + sg * math.tau * 2.5 * (t + 0.05)
-                r = shin(t, 0.0095)
+                r = shin(t, 0.0085)
                 pts.append((r * math.cos(q), r * math.sin(q), L * t))
             th_.add(PD.group([PD.limb(pts, (0.0095, 0.0095, 0.011))], blend=0.001, **FM.seat(a, b - a)))
-        r = shin(0.0, 0.009)
+        r = shin(0.0, 0.0082)
         th_.add(PD.group([FM.ring(0.006, r, r, 0.017, 0.01), FM.ring(0.024, r + 0.001, r + 0.001, 0.012, 0.01),
                           PD.ball((s * 0.012, -r - 0.006, 0.014), (0.026, 0.02, 0.024)),
-                          PD.limb([(s * 0.014, -r - 0.008, 0.016), (s * 0.03, -r - 0.012, 0.036), (s * 0.034, -r - 0.008, 0.066)], (0.013, 0.008, 0.013)),
-                          PD.limb([(s * 0.006, -r - 0.008, 0.016), (s * -0.004, -r - 0.014, 0.034), (s * 0.004, -r - 0.01, 0.054)], (0.012, 0.008, 0.012))],
+                          *[PD.limb([(s * (0.012 + sx * 0.004), -r - 0.007, 0.018)] + [(s * (0.012 + sx * (0.008 + 0.16 * z) + 0.004 * math.sin(z * 90)), -shin(z / L, 0.017), z) for z in zs], (0.0115, 0.007, 0.0115))
+                            for sx, zs in ((-1.0, (0.036, 0.056, 0.074)), (1.0, (0.036, 0.06, 0.086, 0.102)))]],
                          blend=0.0015, **FM.seat(a, b - a)))
-        up, so, st = FR.boot(an, s, *f['foot'], hf, leg[4] + 0.021, leg[4] + 0.012, 0.205)
+        up, so, st = FR.boot(an, s, *f['foot'], hf, leg[4] + 0.015, leg[4] + 0.007, 0.205)
         up_.add(PD.group(up, blend=0.006))
         so_.add(PD.group(so, blend=0.002))
         th_.add(PD.group(st, blend=0.0015))
@@ -227,19 +228,16 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
                 ta, tb = max(0.0, (-0.95 - u0) / 0.62), min(0.97, (0.95 - u0) / 0.62)
                 if tb - ta > 0.12:
                     line = [ta + (tb - ta) * i / 5 for i in range(6)]
-                    body.append(PD.raise_(PD.limb([skirt(half, sg * (u0 + 0.62 * t), t, 0.0125) for t in line], 0.012), by=-0.0055, blend=0.011))
+                    body.append(PD.raise_(PD.limb([skirt(half, sg * (u0 + 0.62 * t), t, 0.0125) for t in line], 0.011), by=-0.0085, blend=0.0125))
         jk.add(PD.group(body, blend=0.004))
-        jk.add(PD.limb([skirt(half, -1.0 + 2.0 * k / 14, 1.0, 0.001) for k in range(15)], 0.0205, blend=0.002))      # bound edges
-        for u in (-1.0, 1.0):
-            jk.add(PD.limb([skirt(half, u, t, 0.002) for t in (0.0, 0.3, 0.6, 1.0)], 0.018, blend=0.002))
-    parts.append(jk.mesh(jackc))
+    parts.append(jk.mesh(jackc, wear=0.009))
 
     # sleeves, sewn in rings, bagged at the elbow
     sl = S(f'sleeves_{way}', blend=0.004, detail=0.0028)
     for side, s in (('l', 1.0), ('r', -1.0)):
         sh, el, wr = J['sh_' + side], J['el_' + side], J['wr_' + side]
-        sl.add(FR.quilted_sleeve(sh, el, arm[0] + 0.015, arm[1] + 0.02, 7, seed=11 + int(s), end=0.96, thick=0.022),
-               PD.ball(el, 2 * arm[1] + 0.036, blend=0.008),
+        sl.add(FR.quilted_sleeve(sh, el, arm[0] + 0.012, arm[1] + 0.015, 7, seed=11 + int(s), end=0.96, thick=0.022),
+               PD.ball(el, 2 * arm[1] + 0.027, blend=0.008),
                FR.quilted_sleeve(el, wr, arm[2] + 0.015, arm[3] + 0.013, 6, seed=21 + int(s), start=0.08, end=0.9, thick=0.021))
     parts.append(sl.mesh(jackc))
 
@@ -322,7 +320,14 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
         sn.add(PD.group([PD.limb([(rr * 0.72 * math.cos(math.tau * i / 14), 0.003 * math.sin(i * 1.3 + k), rr * 1.15 * math.sin(math.tau * i / 14)) for i in range(14)] + [(rr * 0.72, 0.003 * math.sin(k), 0.0)], 0.0095)],
                         at=c0 + Vector((0.007 * (k - 2), 0.0, -0.002 * k)), turn=(0.0, 4.0 * (k - 2), 82.0)))
     sn.add(PD.limb([c0 + Vector((-0.02, 0, 0.05)), c0 + Vector((0.0, 0, 0.066)), c0 + Vector((0.02, 0, 0.05)), c0 + Vector((0.0, 0, 0.036)), c0 + Vector((-0.02, 0, 0.05))], 0.011))
-    pb = S('mends', blend=0.003, detail=0.0024, color='#57452f')          # old cloth over the worn places: the skirt, a knee
+    pb = S('mends', blend=0.003, detail=0.0024, color='#57452f')          # old cloth over the skirt's worn places
+    for half in (1, -1):                                          # and its bound edges, whipped on
+        pb.add(PD.limb([skirt(half, -1.0 + 2.0 * k / 18, 0.985 + 0.012 * math.sin(k * 2.3), 0.0015) for k in range(19)], (0.027, 0.027, 0.029), blend=0.002))
+        for u in (-1.0, 1.0):
+            pb.add(PD.limb([skirt(half, u * 0.985, t, 0.003) for t in (0.02, 0.25, 0.5, 0.75, 0.99)], (0.025, 0.027, 0.02), blend=0.002))
+        for k in range(12):
+            p = skirt(half, -0.95, 0.12 + 0.07 * k, 0.0135)
+            sn.add(PD.limb([p + Vector((half * -0.006, -0.0015, -0.003)), p + Vector((half * 0.007, -0.0015, 0.004 + 0.002 * (k % 3)))], 0.0048))
     for half, u0, u1, t0_, t1_ in ((1, -0.86, -0.5, 0.56, 0.9), (-1, -0.62, -0.36, 0.36, 0.66)):
         for k in range(5):
             u = u0 + (u1 - u0) * k / 4
@@ -331,14 +336,13 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
             c, s_ = math.cos(yaw), math.sin(yaw)
             w = (skirt(half, u0, 0.7) - skirt(half, u1, 0.7)).length / 4
             pb.add(PD.limb([(q_.x * c + q_.y * s_, -q_.x * s_ + q_.y * c, q_.z) for q_ in [skirt(half, u, t0_ + (t1_ - t0_) * j / 3, 0.0095) for j in range(4)]], (w * 1.7, 0.012, 0.012), turn=(0.0, 0.0, math.degrees(yaw))))
-        for k in range(6):
-            q = k / 5.0
-            for p, n_ in ((skirt(half, u0 + (u1 - u0) * q, t0_, 0.016), Vector((0, 0, 1))), (skirt(half, u0 + (u1 - u0) * q, t1_, 0.016), Vector((0, 0, 1))),
-                          (skirt(half, u0, t0_ + (t1_ - t0_) * q, 0.016), None), (skirt(half, u1, t0_ + (t1_ - t0_) * q, 0.016), None)):
-                e = n_ or (skirt(half, u1, t0_, 0.0) - skirt(half, u0, t0_, 0.0)).normalized()
-                sn.add(PD.limb([p - e * 0.008, p + e * 0.008], 0.0058))
-    kn, an = J['kn_l'], J['an_l']
-    pb.add(PD.group([PD.ball((0.004, -leg[2] - 0.004, 0.0), (0.08, 0.036, 0.092)), PD.raise_(PD.ball((0.01, -leg[2] - 0.02, 0.01), 0.05), by=-0.003, rough=0.02, blend=0.012)], **FM.seat(kn + Vector((0, 0, 0.012)), an - kn)))
+        for k in range(5):                                       # big plain stitches, no two alike
+            for side_ in range(4):
+                q = (k + 0.5 + rnd.uniform(-0.18, 0.18)) / 5.0
+                u, t = ((u0 + (u1 - u0) * q, t0_), (u0 + (u1 - u0) * q, t1_), (u0, t0_ + (t1_ - t0_) * q), (u1, t0_ + (t1_ - t0_) * q))[side_]
+                e = Vector((rnd.uniform(-0.3, 0.3), 0.0, 1.0)) if side_ < 2 else (skirt(half, u1, t0_, 0.0) - skirt(half, u0, t0_, 0.0)).normalized() + Vector((0, 0, rnd.uniform(-0.3, 0.3)))
+                p = skirt(half, u, t, 0.0155)
+                sn.add(PD.limb([p - e * 0.0065, p + e * rnd.uniform(0.006, 0.009)], 0.005))
     parts += [sn.mesh(cordm), pb.mesh(G.cloth('mends', color='#54432f', blood=0.15, mud=1.6, seed=56))]
 
     # ---------------------------------------------------------------- bracers, half-gloves, hands
@@ -385,13 +389,14 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
             lace.add(PD.group([PD.limb([zig[k], zig[k + 1]], 0.0072) for k in range(8)] + [PD.ball(p, 0.011) for p in zig]
                               + [PD.limb([zig[-1], (zig[-1][0] + 0.006, zig[-1][1] - 0.006, zig[-1][2] - 0.02), (zig[-1][0] + 0.016, zig[-1][1] - 0.004, zig[-1][2] - 0.036)], 0.006)], **seat))
         held = side in fr.grip
-        g = Vector(fr.grip[side]) if held else Vector((0.0, -1.0, 0.0))
+        shut = way == 'bow' and side == 'r'                      # the other hand, shut loosely at the thigh
+        g = Vector(fr.grip[side]) if held else Vector((0.06, -0.5, -0.86)) if shut else Vector((0.0, -1.0, 0.0))
         palm = Vector(fr._palm(side, np.array(fa.normalized()))) if held else Vector((-s, 0.12, 0.0))
         z = fa.normalized()
         yy = -(palm - z * palm.dot(z)).normalized()
         thumb = 1.0 if yy.cross(z).dot(g) > 0 else -1.0
-        a_, b_ = (FR.grip if held else FR.rest)(hsize, thumb)
-        hf_ = FM.hand_frame(wr, fa, g, palm)
+        a_, b_ = (FR.grip if held else FR.loose if shut else FR.rest)(hsize * (1.07 if shut else 1.0), thumb)
+        hf_ = FM.hand_frame(wr + z * (0.008 if shut else 0.0), fa, g, palm)
         gl.add(PD.group(a_, blend=0.004, **hf_))
         fi.add(PD.group(b_, blend=0.003, **hf_))
     parts += [bl.mesh(G.steel('blackened', color='#3a3b3e', rust=0.3, blood=0.2, seed=4, edge=0.8) if vet else bracer_l), brr.mesh(jerk), lace.mesh(cordm),
@@ -399,23 +404,29 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
 
     # ---------------------------------------------------------------- the capelet and its cowl, the strap, the hood, the cloak
     ztop = 1.58 * hf               # the collar rises round the hood's neck, just under the chin
-    drape = Drape(D, ztop, 1.27 * hf, [a * 5.0 for a in range(72)], 0.05, rows=20, oy=0.02, collar=(0.1 * s_head + 0.025, 0.5), flare=0.03, closed=True,
+    drape = Drape(D, ztop, 1.27 * hf, [a * 5.0 for a in range(72)], 0.046, rows=20, oy=0.02, collar=(0.1 * s_head + 0.025, 0.5), flare=0.03, closed=True,
                   hem=lambda a: 0.055 * hf * max(0.0, -math.sin(math.radians(a))) ** 1.5)     # shorter in front
-    fold = dict(n=13, depth=0.027, start=0.12, seed=seed + 4, ragged=0.09, drift=6.0)
+    fold = dict(n=14, depth=0.031, start=0.07, power=1.25, seed=seed + 4, ragged=0.09, drift=6.0, calm=(0.0, 62.0))
     smooth = FR.Hang(drape, **fold)
     strap = None
     if armed and not spear:                                        # over the right shoulder, across the chest, to the left hip
         knots = [(122.0, 1.43), (150.0, 1.47), (180.0, 1.5), (-150.0, 1.5), (-122.0, 1.46), (-104.0, 1.38), (-90.0, 1.3), (-78.0, 1.2), (-66.0, 1.1), (-52.0, 1.0)]
         sp, sn_ = [], []
+        off = None                                                 # the height at which it left the capelet's hem
         for (a0, u0), (a1, u1) in zip(knots[:-1], knots[1:]):
             da = ((a1 - a0 + 180.0) % 360.0) - 180.0
-            for k in range(3):
-                a, u = a0 + da * k / 3, u0 + (u1 - u0) * k / 3
+            for k in range(4):
+                a, u = a0 + da * k / 4, u0 + (u1 - u0) * k / 4
                 hem_t = smooth.t_of(a, u * hf)
-                if hem_t < 0.985:
-                    sp.append(smooth.at(a, hem_t, 0.0085 + 0.02 * max(0.0, 1.0 - hem_t / 0.55), env=True))
+                if off is None and hem_t < smooth.tear(a) - 0.03:
+                    sp.append(smooth.at(a, hem_t, 0.0095 + 0.02 * max(0.0, 1.0 - hem_t / 0.55), env=True))
                     sn_.append(smooth.normal(a, hem_t))
-                else:
+                elif off is None:                                  # over the edge, then straight in to the jerkin
+                    e, n = smooth.at(a, smooth.tear(a), 0.012, env=True), smooth.normal(a, 0.9)
+                    off = e.z
+                    sp += [e, e + Vector((0.004, 0.012, -0.024))]
+                    sn_ += [n, n]
+                elif u * hf < off - 0.085:
                     p, n = on(u, a, 0.041 if u > 1.12 else 0.058)
                     sp.append(p)
                     sn_.append(n)
@@ -423,7 +434,7 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
             sp[1:-1] = [(sp[i - 1] + sp[i] * 2 + sp[i + 1]) / 4 for i in range(1, len(sp) - 1)]
         strap = (sp, sn_)
     cape = FR.Hang(drape, press=[strap[0]] if strap else (), **fold)
-    cp = S(f'capelet_{way}', blend=0.006, detail=0.003, color='#3b4532')
+    cp = S(f'capelet_{way}', blend=0.006, detail=0.0034, color='#3b4532')
     cp.add(cape.cloth(76, thick=0.0125, rows=9, seed=seed, jag=0.02, blend=0.006))
     cp.add(cape.line(0.93, 0.0085, lift=0.0055, hem=True, n=90, blend=0.004), cape.line(0.99, 0.0145, hem=True, n=90, blend=0.003))        # the stitched hem
     rnd = random.Random(seed + 60)
@@ -431,15 +442,15 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
         a, t0_, da = -90.0 + (k - 7.5) * 21.0 + rnd.uniform(-7, 7), rnd.uniform(0.3, 0.55), rnd.uniform(6.0, 15.0) * (1 if k > 7 else -1)
         t1_ = t0_ + rnd.uniform(0.22, 0.4)
         cp.add(PD.limb([cape.at(a + da * u, t0_ + (t1_ - t0_) * u, 0.002) for u in (0.0, 0.33, 0.66, 1.0)], [0.006, 0.015, 0.017, 0.007], blend=0.011))
-    for t0_, sag, span, d_, sk in ((0.02, 0.10, 118.0, 0.024, 3.0), (0.055, 0.2, 100.0, 0.027, -7.0), (0.1, 0.31, 84.0, 0.024, 6.0)):             # the cowl, slack at the throat
+    for t0_, sag, span, d_, sk in ((0.02, 0.09, 118.0, 0.024, 4.0), (0.05, 0.19, 104.0, 0.029, -11.0), (0.1, 0.3, 80.0, 0.026, 12.0)):             # the cowl, slack at the throat
         pts, ds = [], []
         for k in range(13):
             u = -1.0 + k / 6.0
-            pts.append(cape.at(-90.0 + sk + span * u, t0_ + sag * math.cos(u * math.pi / 2) ** 1.5, 0.004))
+            pts.append(cape.at(-90.0 + sk + span * u, t0_ + sag * math.cos(u * math.pi / 2) ** 1.5 + 0.012 * math.sin(u * 9.0 + sk), 0.003, env=True))
             ds.append(d_ * (0.45 + 0.55 * math.cos(u * math.pi / 2) ** 0.7 if abs(u) < 1 else 0.45))
         cp.add(PD.limb(pts, ds, blend=0.009))
     cp.add(cape.line(0.0, 0.022, n=40, wave=lambda a: 0.012 + 0.012 * math.sin(math.radians(a) * 3), blend=0.006))
-    cp.add(cape.rip(-62.0, 0.2, 0.026), cape.rip(-131.0, 0.13, 0.03, -0.012), cape.rip(150.0, 0.25, 0.03), cape.rip(12.0, 0.16, 0.024))
+    cp.add(cape.rip(-62.0, 0.2, 0.026), cape.rip(-131.0, 0.13, 0.03, -0.012), cape.rip(150.0, 0.25, 0.03))
     parts.append(cp.mesh(wool))
     _LAST[sex] = {'cape': cape}
 
@@ -450,8 +461,8 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     parts.append(hood)
 
     ck = Drape(D, 1.4 * hf, 0.36 * hf, [8.0 + 164.0 * k / 40 for k in range(41)], 0.03, rows=30, oy=0.02, flare=0.19)
-    cloak = FR.Hang(ck, n=17, depth=0.032, start=0.2, power=0.7, seed=seed + 1, ragged=0.07, drift=3.0)
-    cl = S(f'cloak_{way}', blend=0.008, detail=0.0034, color='#2f382a')
+    cloak = FR.Hang(ck, n=27, depth=0.036, start=0.2, power=0.7, seed=seed + 1, ragged=0.07, drift=3.0)
+    cl = S(f'cloak_{way}', blend=0.008, detail=0.0042, color='#2f382a')
     cl.add(cloak.cloth(60, thick=0.013, rows=11, seed=seed + 1, jag=0.02, blend=0.008))
     cl.add(cloak.line(0.985, 0.015, hem=True, n=70, blend=0.004))
     for a in (8.0, 172.0):
@@ -465,22 +476,25 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
         mm = S(f'mantle_{way}', blend=0.008, detail=0.003, color='#4c4e51')
         mm.add(mant.cloth(60, thick=0.013, t0=0.5, rows=7, seed=seed + 3, blend=0.01))
         mm.add(mant.line(0.985, 0.0155, hem=True, n=90, blend=0.003))
-        for k in range(44):                                        # its hem dagged, a row of rings to each point
-            a = 360.0 * k / 44
-            p = mant.at(a, mant.tear(a))
-            mm.add(PD.limb([p + Vector((0, 0, 0.012)), p + Vector((0, 0, -0.012 - 0.004 * (k % 3)))], [0.026, 0.013], blend=0.003))
+        for k in range(40):                                        # its hem dagged, some points gone
+            if rnd.random() < 0.16:
+                continue
+            a = 360.0 * (k + rnd.uniform(-0.1, 0.1)) / 40
+            p, w = mant.at(a, mant.tear(a) * 0.985), math.tau * mant.rz(a, 1.0)[0] / 40
+            mm.add(PD.group([PD.limb([(0, 0, 0.004), (0, 0, -0.014), (0, 0, -0.03)], [(w * 0.95, 0.0145, 0.014), (w * 0.62, 0.0135, 0.014), (0.0125, 0.0125, 0.012)])],
+                            at=p, turn=(0.0, 0.0, a + 90.0), blend=0.003))
         parts.append(mm.mesh(G.maille('maille')))
         pt = S(f'patches_{way}', blend=0.004, detail=0.0026, color='#5a3320')
         st = S(f'stitches_{way}', blend=0.0005, detail=0.0016, color='#8d7c5c')
-        for hang, a0, a1, t0_, t1_, n in ((cape, -138.0, -112.0, 0.5, 0.8, 6), (cape, -48.0, -20.0, 0.62, 0.9, 6), (cloak, 12.0, 30.0, 0.5, 0.68, 6)):
-            pt.add(hang.cloth(n, thick=0.011, a0=a0, a1=a1, t0=t0_, t1=t1_, lift=0.0055, rows=5, torn=False, over=1.45, blend=0.004))
+        for hang, a0, a1, t0_, t1_, n in ((cape, -166.0, -140.0, 0.46, 0.76, 12), (cape, -56.0, -32.0, 0.56, 0.87, 12), (cloak, 12.0, 30.0, 0.5, 0.68, 12)):
+            pt.add(hang.cloth(n, thick=0.011, a0=a0, a1=a1, t0=t0_, t1=t1_, lift=0.0075, rows=9, torn=False, over=1.5, blend=0.004))
             for k in range(7):
                 u = k / 6.0
                 for a, t in ((a0 + (a1 - a0) * u, t0_), (a0 + (a1 - a0) * u, t1_), (a0 - 1.0, t0_ + (t1_ - t0_) * u), (a1 + 1.0, t0_ + (t1_ - t0_) * u)):
                     along = t in (t0_, t1_)
-                    p, q_ = hang.at(a - (0 if along else 1.6), t - (0.022 if along else 0), 0.012), hang.at(a + (0 if along else 1.6), t + (0.022 if along else 0), 0.012)
+                    p, q_ = hang.at(a - (0 if along else 1.6), t - (0.022 if along else 0), 0.0135), hang.at(a + (0 if along else 1.6), t + (0.022 if along else 0), 0.0135)
                     st.add(PD.limb([p, q_], 0.0055))
-        parts += [pt.mesh(G.cloth('patch', color='#5a3322', blood=0.2, seed=55)), st.mesh(cordm)]
+        parts += [pt.mesh(G.cloth('patch', color='#54382a', blood=0.2, seed=55)), st.mesh(cordm)]
 
     if strap:
         qs = S('strap', blend=0.002, detail=0.0024, color='#4a3422')
@@ -517,20 +531,20 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     # ---------------------------------------------------------------- rank: the clasp
     if cmd:
         t = 0.13
-        p, n = cape.at(-90.0, t, 0.004, env=True), cape.normal(-90.0, t)
+        p, n = cape.at(-90.0, t, 0.014, env=True), cape.normal(-90.0, t)
         n = (n + Vector((0.0, -0.5, 0.0))).normalized()
         cs = S(f'clasp_{way}', blend=0.0015, detail=0.0017, color='#6b5426')
         cs.add(PD.group([PD.ball((0, 0, 0.004), (0.078, 0.078, 0.02)), FM.ring(0.009, 0.038, 0.038, 0.011, 0.012), FM.ring(0.012, 0.022, 0.022, 0.007, 0.007),
                          PD.ball((0, 0, 0.012), (0.024, 0.024, 0.02))]
                         + [PD.ball((0.03 * math.cos(math.tau * k / 8), 0.03 * math.sin(math.tau * k / 8), 0.013), 0.0085) for k in range(8)], **FM.seat(p, n, (0.0, 0.0, 1.0))))
         for s in (-1.0, 1.0):                                     # its chain, to a stud on each side
-            pts = [cape.at(-90.0 + s * a, t - 0.02 + 0.05 * math.sin(math.radians((a - 14.0) * 5.6)), 0.011, env=True) for a in (14.0, 20.0, 26.0, 32.0, 38.0, 44.0)]
+            pts = [cape.at(-90.0 + s * a, t - 0.025 + 0.055 * math.sin(math.radians((a - 13.0) * 5.8)) + 0.004 * s, 0.021, env=True) for a in (13.0, 19.0, 25.0, 31.0, 37.0, 43.0)]
             for k in range(5):
                 m_ = (pts[k] + pts[k + 1]) / 2
                 e = (pts[k + 1] - pts[k]).normalized()
                 cs.add(PD.limb([m_ - e * 0.009, m_ + e * 0.009], 0.0095 if k % 2 else 0.0125))
-            cs.add(PD.ball(pts[-1], 0.024))
-        parts.append(cs.mesh(old_gilt))
+            cs.add(PD.ball(pts[-1], 0.026))
+        parts.append(cs.mesh(clasp_m))
 
     # ---------------------------------------------------------------- the head
     if head:

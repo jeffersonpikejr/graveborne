@@ -1,0 +1,13 @@
+partdown 2
+part "beltbuckle f" {
+  material "PLA"
+  color "#46474a"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-30, -36], [30, -36], [30, 36], [-30, 36]], corner: 12), 14, on: xz, round: 6),
+    cut(slab(polygon([[-17.5, -22.5], [17.5, -22.5], [17.5, 22.5], [-17.5, 22.5]], corner: 5), 50, on: xz)),
+    limb([[-30, -7, 0], [28, -7, 0]], d: 9)
+  ], at: [12, -146.2, 1028.1], turn: [0.00 deg, 3.00 deg, 2.00 deg])
+  ], blend: 1.5, detail: 1.8)
+}

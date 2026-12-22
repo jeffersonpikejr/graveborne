@@ -1,0 +1,14 @@
+partdown 2
+part "ground: pebble 2" {
+  material "PLA"
+  color "#6b6352"
+  made by print
+  body = sculpt([
+    ball([0, 0, 8.4], d: [78.11, 61.55, 46.89]),
+    raise(ball([0, 0, 0], d: 4000), by: 3.5, rough: 42, blend: 25.2),
+    cut(ball([-76.61, 89.7, 54.51], d: 210), blend: 9.8),
+    cut(ball([-50.2, -74.4, 91.77], d: 210), blend: 9.8),
+    cut(ball([31.04, 74.44, 99.15], d: 210), blend: 9.8),
+    raise(ball([0, 0, 0], d: 4000), by: 0.84, rough: 9.8, blend: 5.88)
+  ], blend: 4, detail: 2.6)
+}

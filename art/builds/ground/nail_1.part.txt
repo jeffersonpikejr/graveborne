@@ -1,0 +1,11 @@
+partdown 2
+part "ground: nail 1" {
+  material "PLA"
+  color "#6b6352"
+  made by print
+  body = sculpt([
+    ball([0, 0, 1], d: [26, 24, 12]),
+    raise(ball([4, 0, 6], d: 14), by: -2, blend: 6),
+    raise(ball([0, 0, 0], d: 4000), by: 1, rough: 10, blend: 6)
+  ], blend: 2, detail: 1.8)
+}

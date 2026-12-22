@@ -1,0 +1,9 @@
+partdown 2
+part "crate in" {
+  material "PLA"
+  color "#0d0b09"
+  made by print
+  body = sculpt([
+    slab(polygon([[-290, -230], [290, -230], [290, 230], [-290, 230]]), 290, on: xy, at: [0, 0, 160])
+  ], blend: 3, detail: 6)
+}
