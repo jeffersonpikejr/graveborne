@@ -1,0 +1,9 @@
+partdown 2
+part "hat cord m" {
+  material "PLA"
+  color "#4a3626"
+  made by print
+  body = sculpt([
+    limb([[210, 94.34, 1457.88], [140, -45.66, 1507.88], [85.5, -100.63, 1510.79], [0, -164.69, 1494.08]], d: 12)
+  ], blend: 2, detail: 2)
+}

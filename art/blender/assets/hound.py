@@ -6,6 +6,8 @@ that keeps its fur only in patches along the neck and the back; bone spines burs
 the withers; the head carried low on a prowl, the jaw hung open on its fangs, two violet eye points. At 26 px a hound
 is the dog (low, long, four legs and a tail, turned so its length shows), its spines and its eyes.
 
+Modelled in Claude 3D Builds (gb/forms_beasts.py: hound(), pelt()): one part per material, art/builds/hound.
+
 A beast ships two seeds and no forms (ASSETS.md): foe_hound_1 prowls with its head low, foe_hound_2 stands with its
 head up and turned. The quadruped rig is gb/beast.py's (Quad, hound), which houndrider.py mounts at x1.4. Corpse mode
 throughout, with no revenant flag: no violet back-light.
@@ -13,10 +15,11 @@ throughout, with no revenant flag: no violet back-light.
 import math
 
 from gb import beast as BE
-from gb import grit as G
+from gb import forms_beasts as FB
 from gb import kit as K
 from gb import mat as M
 
+FAMILY = 'hound'
 FIG_SCALE = 0.6
 SIZE = 1.15         # a hound the size of a small pony: it has to read as the dog at 26 px
 
@@ -31,21 +34,14 @@ SEEDS = {
 }
 
 
-def materials(n, seed, hide, fur):
-    return (G.skin(f'hound_hide{n}', hide, windburn=0.0, dirt=1.0, rot=1.0, seed=seed),
-            G.hair(f'hound_fur{n}', fur, seed=seed + 1, flow='back'),
-            G.cloth('hound_bone', color='#b9ae95', blood=0.25, mud=0.3, grime=0.7, kind='bone', seed=seed + 2))
-
-
 def build(v, seed=7, turn=None, look=None, head=True):
     """One variant (VARIANTS)."""
     n = v.get('n', 1)
     sd = SEEDS[n]
     M.set_mode(revenant=True, corpse=True)
     seed = seed + 23 * n
-    hide, fur, bone = materials(n, seed, sd['hide'], sd['fur'])
     q = BE.Quad(**sd['pose'])
-    parts, _ = BE.hound('hound', q, hide, fur, bone, seed=seed, spines=1.0)
+    parts, _ = FB.hound(FAMILY, f'hound{n}', q, sd['pose'], FB.hound_materials(f'hound{n}', seed, sd['hide'], sd['fur']), seed=seed, spines=1.0)
     fig = K.root('figure')
     K.parent(parts, fig)
     fig.scale = (FIG_SCALE * SIZE,) * 3

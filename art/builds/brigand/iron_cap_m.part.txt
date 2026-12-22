@@ -1,0 +1,14 @@
+partdown 2
+part "iron cap m" {
+  material "PLA"
+  color "#4b4642"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-31, -33], [31, -33], [31, 33], [-31, 33]], corner: 8), 12, on: xz, round: 6),
+    cut(slab(polygon([[-20, -22], [20, -22], [20, 22], [-20, 22]], corner: 3), 60, on: xz)),
+    limb([[-28, -6, 0], [29, -7.8, 0]], d: 8.5)
+  ], blend: 1.5, at: [-12, -156.37, 995], turn: [0.00 deg, 0.00 deg, 0.00 deg]),
+    ball([[-280.13, -110.35, 1423], [-233.19, -152.28, 1430.15]], d: 13)
+  ], blend: 2, detail: 1.8)
+}

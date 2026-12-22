@@ -1,43 +1,47 @@
-"""BRIGAND ARCHER. Wave 2, asset #14 (step 2 of the enemy plan, the brigand pass): the Warband's bow, armed with the
-game's own Hunting Bow.
+"""BRIGAND ARCHER: the Warband's bow. Modelled in Claude 3D Builds.
 
 Brief (in the Line-Breaker's register): the one who shoots first from the treeline. A short ochre cowl, the hood worn
-low and a cape to the shoulders, and no cloak (the Ranger's falls to the calves); a raw-leather jerkin laced over a
-mustard shirt, a bracer on the bow arm, a quiver at the hip; breeches, calf wraps, turnshoes. A short hunting bow with
-recurved tips at half-draw: the bow arm out to the left, the stave canted, the string drawn back to the chest, an arrow
-nocked. At 26 px an Archer is the ochre cowl and a bow held out and drawn, where the Ranger's rests upright.
+low and a dagged cape to the shoulders, and no cloak (the Ranger's falls to the calves); a raw-leather jerkin laced over
+a pale shirt with loose sleeves, a bracer on the bow arm; breeches, calf wraps, turnshoes. At half-draw: the left arm
+out, the right hand back at the chest. At 45 px an Archer is the ochre cowl over a body stretched wide, where the
+Ranger's stands upright.
 
-Built on the brigand kit (brigand.py) and the company's hood (garb.hood: the head fits its hair under it). Both forms,
-two looks each; no tier looks (its upgrade, a war bow, carries no tag).
+Built on the brigand kit (brigand.py's palette, gb/forms_brigands.py's shapes, whose hood is the one the heads fit their
+hair under), written into art/builds/archer. Both forms, two looks each; no tier looks.
+
+No weapon is modelled: the bow at half-draw, what is nocked on it, what hangs at the right hip and the knife at the belt
+are the 2D layers art/weapons keeps, and the fists are closed where the bow's are (pose()).
 """
 import math
 
 import numpy as np
 from mathutils import Vector
 
-from gb import armor as A
 from gb import body as BD
-from gb import garb as GB
+from gb import forms as FM
+from gb import forms_brigands as FB
 from gb import grit as G
 from gb import kit as K
 from gb import looks as LK
 from gb import mat as M
+from gb import pd as PD
 
 import brigand as BR
 
 FIG_SCALE = BR.FIG_SCALE
+FAMILY = 'archer'
 
 VARIANTS = {}
 for _f, _sex in (('m', 'male'), ('f', 'female')):
     for _n in (1, 2):
         VARIANTS[f'foe_archer_{_n}_{_f}'] = dict(sex=_sex, n=_n)
 
-CANT = (0.34, -0.12, 0.93)      # the stave's lean: out to the left and a little toward the camera
+CANT = (0.34, -0.12, 0.93)      # the lean of what the left fist holds: out to the left, a little toward the camera
 
 
 def pose(sex):
-    """The half-draw: the feet apart, the bow arm out to the left at the shoulder's height, its fist round the grip; the
-    draw hand back before the chest, the elbow up and out."""
+    """The half-draw: the feet apart, the left arm out at the shoulder's height, its fist closed; the right hand back
+    before the chest, the elbow up and out."""
     fr = BD.Frame(sex)
     fr.sex = sex
     hf = fr.hf
@@ -65,87 +69,105 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     M.set_mode(revenant=False)
     fr = pose(sex)
     hf = fr.hf
-    D = GB.dressed(fr)
+    W = FB.Wearer(fr)
     H = fr.head_frame(v.get('portrait') or v.get('level'))
-    seed = seed + 29 * n + (5 if form == 'f' else 0)
     if look is None:
         look = BR.look_for(form, 20 + n)
     mt = BR.materials()
     skin = G.skin(f'arch_skin_{look["id"]}', look['skin_hex'], windburn=look['windburn'], dirt=look['dirt'])
-    cowl = G.cloth(f'archer_cowl{n}', color=(BR.PAL['ochre'], '#6b5530')[n - 1], blood=0.2, mud=0.8, grime=0.8,
-                   seed=seed + 1)       # the second look's cowl a darker ochre, so a pod isn't four of one hood
-    jerk = G.leather('archer_jerkin', color=BR.PAL['raw'], scuff_c='#a07d56', blood=0.25, mud=1.2, seed=seed + 2)
-    quiv = G.leather('archer_quiver', color='#5e4630', seed=seed + 3)
-    bowwood = G.wood('hunting_bow', color='#5a3a22', seed=seed + 4)
-    horn = G.wood('bow_horn', color='#8f8671', seed=46)
-    string = G.flat('bowstring', '#b3a88c')
-    shaft = G.wood('shaft', color='#86704f', seed=47)
-    point = G.steel('arrowhead', color='#3a3b3e', rust=0.6, blood=0.3, seed=52, edge=0.6)
-    grey = G.cloth('fletch', color='#8d897e', blood=0.0, mud=0.0, grime=0.2, seed=53)
-    ochf = G.cloth('fletch_ochre', color=BR.PAL['ochre'], blood=0.0, mud=0.0, grime=0.2, seed=54)
-    fig = K.root('figure')
-    parts = [D.skin('arch_body', skin)]
+    cowl = G.cloth(f'archer_cowl{n}', color=('#7f632f', '#6b5530')[n - 1], blood=0.2, mud=0.8, grime=0.8,
+                   seed=8)      # the second look's cowl a darker ochre, so a pod isn't four of one hood
+    jerk = G.leather('archer_jerkin', color='#6d4f34', scuff_c='#9a7751', blood=0.25, mud=1.2, seed=9)
+    shirt = G.cloth('archer_shirt', color='#93845f', blood=0.3, mud=1.2, grime=0.7, seed=32)
+    thong = G.leather('archer_thong', color='#33261b', scuff_c='#5a4632', mud=0.4, seed=35)
+    parts = []
 
-    # ---------------------------------------------------------------- clothes
-    BR.lower(D, fr, mt, parts)
-    parts.append(D.layer('shirt', mt['shirt'], lambda P: np.full(len(P), 0.0045, np.float32),
-                         lambda P: np.maximum(BR.band(fr, D, 0.88, 1.545)(P), -D.hands(cuff=0.02)(P)), inner=0.003,
-                         tris=11000, smooth=45))
+    def S(name, blend=0.004, detail=0.0028, color='#7a5a3a', by_form=True):
+        return PD.Sculpt(FAMILY, f'{name}_{form}' if by_form else name, blend=blend, detail=detail, color=color)
 
-    def jerkin_region(P):
-        r = np.maximum(BR.band(fr, D, 0.9, 1.5)(P), D.trunk(0.004)(P))
-        lace = np.maximum(np.abs(P[:, 0]) - 0.011, np.maximum(P[:, 1], 1.22 * hf - P[:, 2]))    # laced at the front
-        return np.maximum(r, -lace)
-    parts.append(D.layer('jerkin', jerk, lambda P: np.full(len(P), 0.0165, np.float32), jerkin_region, inner=-0.0095,
-                         feather=0.002, floor=0.9, tris=9000, smooth=40))
-    parts.append(D.layer('bracer', mt['raw'], lambda P: np.full(len(P), 0.013, np.float32),
-                         D.forearm('l', 0.4, 0.95, radius=0.09), inner=-0.005, feather=0.0015, floor=0.95, tris=3000,
-                         smooth=35))
-    zb = 1.04 * hf - fr.spine[2]
-    BR.belt(D, fr, zb, mt['raw'], mt['iron'], parts)
-    kp, kn = D.on(-54.0, zb, 0.03)
-    parts += GB.long_knife('knife', kp + kn * 0.012 + Vector((0.0, 0.0, 0.012)), (0.12, -0.22, -1.0), mt['raw'],
-                           mt['wood'], mt['blade'], mt['iron'])
+    # ---------------------------------------------------------------- from the belt down
+    parts.append(S('breeches', 0.008, 0.003, '#4a3f30').add(*W.breeches(seed=23)).mesh(mt['breeches']))
+    parts.append(S('wraps', 0.003, 0.0026, '#655c4b').add(*W.leg_wraps(seed=25)).mesh(mt['wraps']))
+    parts.append(S('shoes', 0.004, 0.0026, '#5a4230').add(*W.turnshoes(seed=22)).mesh(mt['shoes']))
 
-    # ---------------------------------------------------------------- the cowl: the hood worn low, a cape to the shoulders
-    ztop = 1.58 * hf - fr.spine[2]
+    # ---------------------------------------------------------------- the shirt: loose sleeves, its tail below the jerkin
+    st = S('shirt', 0.006, 0.0028, '#93845f').add(W.core(0.006))
+    st.add(*W.sleeve('l', (0.014, 0.022, 0.018, 0.01), end=0.38, quilt=False, seed=2), *W.sleeve('r', (0.014, 0.022, 0.022, 0.012), end=0.95, quilt=False, seed=3))
+    st.add(*W.skirt(0.8, ((-86, 86), (94, 266)), clear=0.008, n=40, flare=0.035, thick=0.013, tatter=0.08, fold=0.009, over=1.8, seed=5))
+    parts.append(st.mesh(shirt))
+
+    # ---------------------------------------------------------------- the jerkin, laced down the breast over the shirt
+    zb = 1.04 * hf
+    slot = PD.cut(PD.slab([(-0.007, 1.13 * hf), (0.007, 1.13 * hf), (0.026, 1.52 * hf), (-0.026, 1.52 * hf)], 0.3, on='xz', at=(0.0, -0.15, 0.0)), blend=0.003)
+    jk = S('jerkin', 0.003, 0.0026, '#6d4f34')
+    jk.add(W.leather_trunk(0.022, 0.98, 1.5, seed=14, extra=[slot]))
+    lace, eye = S('lacing', 0.001, 0.0018, '#33261b'), []
+    for k in range(8):                      # crossed thongs over the slot
+        z = lerp_u(1.15, 1.43, k / 7) * hf
+        x = lerp_u(0.022, 0.036, k / 7)
+        a, b = W.face(-x, z, 0.0245), W.face(x, z + 0.03, 0.0245)
+        c, d = W.face(x, z, 0.0245), W.face(-x, z + 0.03, 0.0245)
+        for p, q in ((a, b), (c, d)):
+            lace.add(PD.group([FB.limb([p, (p + q) / 2 + Vector((0, -0.004, 0)), q], 0.0085)], **W.seat('upper')))
+        eye += [W.world(a, 'upper'), W.world(c, 'upper')]
+    jk.add(PD.group([FB.limb([W.face(s * lerp_u(0.017, 0.036, t), lerp_u(1.12, 1.47, t) * hf, 0.022) for t in (0, 0.33, 0.66, 1)], 0.013) for s in (-1.0, 1.0)], blend=0.003, **W.seat('upper')))
+    jk.add(*W.skirt(0.87, ((-88, -42), (-36, 24), (30, 86), (94, 150), (156, 216), (222, 266)), clear=0.014, n=34, flare=0.03, thick=0.016, tatter=0.0, fold=0.0, over=2.0, seed=8, bind=0.014))
+    parts.append(jk.mesh(jerk))
+
+    # ---------------------------------------------------------------- raw leather: belt, bracer, garters, a pouch behind
+    lt = S('leather', 0.0025, 0.0024, '#7a5a3a')
+    ir = S('iron', 0.002, 0.0018, '#4b4642')
+    bl, front = W.belt(zb, 0.031, 0.046)
+    lt.add(*bl)
+    ir.add(FB.buckle(front + Vector((-0.012, -0.009, 0.0)), 0.0, 0.054, 0.058))
+    lt.add(FB.limb([front + Vector((-0.03, -0.007, 0.0)), front + Vector((-0.062, -0.01, -0.02)), front + Vector((-0.074, -0.016, -0.08)), front + Vector((-0.066, -0.02, -0.14))],
+                   [(0.034, 0.011, 0.034), (0.033, 0.011, 0.034), (0.03, 0.01, 0.03), (0.024, 0.009, 0.02)]))
+    hide, thongs = W.bracer('l', 0.36, 0.95, grow=0.021)
+    lt.add(hide, *W.garters())
+    lace.add(thongs)
+    p, _n = W.on(12.0, zb - 0.08 * hf, 0.07)
+    lt.add(FM.pouch(p, 102.0, 0.11, 0.12, 0.055, blend=0.002))
+    parts += [lt.mesh(mt['raw']), ir.mesh(mt['iron']), lace.mesh(thong)]
+
+    # ---------------------------------------------------------------- hands
+    sk = S('skin', 0.005, 0.0022, '#94796a')
+    for side in 'rl':
+        sk.add(W.wrist(side, 0.3), W.hand(side))
+    parts.append(sk.mesh(skin))
+
+    # ---------------------------------------------------------------- the cowl: the hood worn low, a dagged cape
+    ztop = 1.58 * hf - W.drop
     oy = float(fr.from_upper(np.array((0.0, 0.02, 1.53 * hf), np.float32))[1])
-    # a short cape, so its hem is torn only shallowly (deeper, it would fold back over the row above); the bow arm
-    # comes out from under it
-    cape = GB.Drape(D, ztop, 1.37 * hf, [a * 5.0 for a in range(72)], 0.042, rows=10, oy=oy,
-                    collar=(0.1 * fr.head_scale + 0.012, 0.5), flare=0.03, folds=0.012, fold_n=9, ragged=0.01,
-                    seed=seed, closed=True, arms=False,
-                    hem=lambda a: 0.04 * hf * max(0.0, -math.sin(math.radians(a))) ** 1.5)     # shorter in front
-    parts.append(cape.mesh('cowl_cape', cowl, thick=0.006))
-    z_bot = (Vector(H.inverted() @ Vector((0.0, oy + 0.02, ztop))).z) - 0.03
-    parts.append(GB.hood('hood', H, z_bot, cowl, seed=seed))
+    cw = S('cowl', 0.004, 0.0028, '#7f632f')
+    # shorter in front, over the drawn arm; the arms come out from under it
+    cape, at = W.hang([6.0 * k for k in range(60)], ztop, 1.355 * hf, 0.034, space='world', oy=oy, rows=8, closed=True, collar=(0.1 * fr.head_scale + 0.014, 0.5), flare=0.035,
+                      fold=0.01, fold0=0.35, per=5.0, thick=0.014, over=1.8, tatter=0.0, seed=6, hem=lambda a: 0.045 * hf * max(0.0, -math.sin(math.radians(a))) ** 1.5
+                      - 0.034 * hf * dag(a))
+    cw.add(*cape)
+    seat, s = W.head(H)
+    z_bot = (H.inverted() @ Vector((0.0, oy + 0.02, ztop))).z - 0.03
+    cw.add(PD.group([FB.hood(s, neck_to=z_bot, seed=4)], **seat))
+    q = 0.1 * fr.head_scale + 0.03          # where the hood is gathered on the shoulders
+    cw.add(PD.group([FM.ring(0.0, q + 0.012, q + 0.016, 0.03, 0.028, n=20, blend=0.01, wave=lambda a: 0.01 * math.sin(math.radians(3 * a + 40))),
+                     FM.ring(0.034, q, q + 0.004, 0.026, 0.024, n=20, blend=0.01, wave=lambda a: 0.01 * math.sin(math.radians(2 * a + 160)))], blend=0.008, at=(0.0, oy, ztop - 0.012)))
+    parts.append(cw.mesh(cowl))
 
-    # ---------------------------------------------------------------- the quiver at the right hip
-    B = D.on(200.0, 0.64 * hf, 0.07)[0] + Vector((0.0, 0.03, 0.0))
-    T = D.on(190.0, 1.05 * hf, 0.08)[0] + Vector((0.0, -0.02, 0.0))
-    parts += GB.quiver('quiver', B, T, quiv, mt['raw'], grey, ochf, shaft, point, n=9, r_top=0.045, r_bot=0.034,
-                       seed=seed)
-
-    # ---------------------------------------------------------------- the bow at half-draw, an arrow on the string
-    grip = Vector(fr.fist('l'))
-    hand = Vector(fr.fist('r'))
-    up = Vector(fr.bow_up)
-    nock = hand + (grip - hand).normalized() * 0.03
-    side = (nock - grip)
-    side = (side - up * side.dot(up)).normalized()
-    bp_, _, _ = GB.longbow('bow', grip, up, side, 1.25 * hf, bowwood, mt['raw'], horn, string, brace=0.13,
-                           recurve=0.045, draw=nock)
-    parts += bp_
-    rest = grip - side * 0.012 + up.cross(side).normalized() * 0.018        # the arrow rests on the bow hand
-    parts += GB.arrow('arrow', nock, (rest - nock).normalized(), grey, ochf, shaft, point, length=0.72)
-
-    # ---------------------------------------------------------------- the head under the hood
     if head:
         hroot, _ = LK.build_head(look, tag=f'arch_{look["id"]}', hood=True)
         hroot.matrix_world = H
         parts.append(hroot)
 
+    fig = K.root('figure')
     K.parent(parts, fig)
     fig.scale = (FIG_SCALE,) * 3
     fig.rotation_euler.z = math.radians(turn)
     return fig
+
+
+def lerp_u(a, b, t):
+    return a + (b - a) * t
+
+
+def dag(a, m=12):
+    """The cape's hem is cut in m tongues: 1 at the tip of one, 0 between two (a in degrees)."""
+    return abs(math.cos(math.radians(a * m / 2.0))) ** 1.3

@@ -1,0 +1,13 @@
+partdown 2
+part "girth iron2" {
+  material "PLA"
+  color "#4b4642"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-36, -34], [36, -34], [36, 34], [-36, 34]], corner: 10), 14, on: xz, round: 6),
+    cut(slab(polygon([[-22, -20], [22, -20], [22, 20], [-22, 20]], corner: 4), 50, on: xz)),
+    limb([[0, -6, -30], [0, -6, 30]], d: 9)
+  ], at: [115.65, 170, 896.83], turn: [0.00 deg, 0.00 deg, 90.00 deg])
+  ], blend: 1, detail: 2.4)
+}
