@@ -23,6 +23,7 @@ from mathutils import Euler, Matrix, Vector
 from gb import forms as FM
 from gb import forms_props as FP
 from gb import grit as G
+from gb import forms_terrain as FT
 from gb import kit as K
 from gb import mat as M
 from gb import pd as PD
@@ -40,7 +41,9 @@ VARIANTS = {'prop_menhir_1': dict(kind='menhir', n=1), 'prop_menhir_2': dict(kin
             'deco_bones_1': dict(kind='bones'), 'deco_skull_1': dict(kind='skull'), 'deco_barrel_1': dict(kind='barrel'),
             'deco_crate_1': dict(kind='crate'), 'deco_wheel_1': dict(kind='wheel'), 'deco_stump_1': dict(kind='stump'),
             'deco_log_1': dict(kind='log'), 'deco_plank_1': dict(kind='plank'), 'deco_reeds_1': dict(kind='reeds'),
-            'deco_fern_1': dict(kind='fern')}
+            'deco_fern_1': dict(kind='fern'), 'deco_tuft_1': dict(kind='tuft', n=1), 'deco_tuft_2': dict(kind='tuft', n=2),
+            'deco_bramble_1': dict(kind='bramble'), 'deco_puddle_1': dict(kind='puddle'), 'deco_blood_1': dict(kind='blood'),
+            'deco_ash_1': dict(kind='ash')}
 
 
 def S(name, family='deco', blend=0.003, detail=0.003, color='#8a8f98'):
@@ -611,19 +614,21 @@ def cache(n=1):
 
 
 # ================================================================ the fallen
-def _pool(name, spots):
-    """Blood lying on the ground: flat pools with crept edges, run together, a few drops flung clear."""
+def _pool(name, spots, mat=None, family='props', color='#3a0806', t=0.009):
+    """Blood (or, by mat, whatever else) lying on the ground: flat pools with crept edges, run together, a few drops
+    flung clear."""
     rnd = random.Random(len(name) * 7 + len(spots))
-    s = S(name, 'props', blend=0.002, detail=0.0036, color='#3a0806')
+    s = S(name, family, blend=0.002, detail=0.0036, color=color)
     for x, y, a, b in spots:
-        m = 40 if a > 0.05 else 12
+        big = a > 0.05 and b > 0.056            # (a drop, or a thin smear, is cut with fewer, rounder corners)
+        m = 40 if big else 12
         f = [rnd.uniform(0, TAU) for _ in range(4)]
-        w = 1.0 if a > 0.05 else 0.4
+        w = 1.0 if big else 0.4
         s.add(PD.slab([((1 + w * (0.07 * math.sin(2 * t + f[0]) + 0.06 * math.sin(3 * t + f[1]) + 0.045 * math.sin(5 * t + f[2]) + 0.03 * math.sin(9 * t + f[3]))) * a * math.cos(t),
                         (1 + w * (0.07 * math.sin(2 * t + f[1]) + 0.05 * math.sin(4 * t + f[0]) + 0.04 * math.sin(7 * t + f[3]))) * b * math.sin(t)) for t in [TAU * k / m for k in range(m)]],
-                      0.009, on='xy', corner=0.01 if a > 0.05 else 0.003, at=(x, y, 0.0), round=0.003))
+                      t, on='xy', corner=0.01 if big else 0.003, at=(x, y, 0.0), round=0.003))
     s.add(PD.cut(PD.slab([(-3, -3), (3, -3), (3, 3), (-3, 3)], 1.0, on='xy', at=(0, 0, -0.4995)), blend=0.0005))
-    ob = s.mesh(T.gore())
+    ob = s.mesh(mat or T.gore())
     ob.visible_shadow = False
     return ob
 
@@ -1298,11 +1303,129 @@ def fern():
     return obs + tufts(rnd, [(0.12, -0.3), (-0.22, -0.26), (0.3, 0.05)], size=(0.5, 0.8))
 
 
-DECO = dict(bones=bones, skull=skull_, barrel=barrel, crate=crate, wheel=wheel_, stump=stump, log=log, plank=planks, reeds=reeds, fern=fern)
+def tussock(n):
+    """Rough grass standing alone: three or four big tussocks run together, bleached at the tips, gone to seed."""
+    rnd = random.Random(150 + n)
+    mat = FP.sward('tussock', root='#1c1f0f', color='#3d401f', tip='#7d7443', dead='#8a7647', dead_share=0.4, h=0.34)
+    obs, kinds = [], []
+    for k in range(3):
+        s = S(f'tussock_{k + 1}', blend=0.001, detail=0.0024, color='#5a5a30')
+        s.add(*FP.tuft(random.Random(160 + k), n=(34, 26, 30)[k], h=((0.14, 0.4), (0.12, 0.33), (0.16, 0.46))[k], w=0.019, base=0.055, lean=(0.05, 0.85), curl=(0.4, 1.4)))
+        kinds.append(s.mesh(mat, wear=0.004))
+    spots = (((0.0, 0.02, 1.0), (-0.2, -0.09, 0.8), (0.21, -0.05, 0.86), (0.05, -0.2, 0.62)), ((-0.09, 0.05, 0.92), (0.13, -0.08, 1.0), (-0.24, -0.16, 0.6)))[n - 1]
+    for i, (x, y, c) in enumerate(spots):
+        ob = kinds[(i + n) % 3] if i < 3 else FP.copy(kinds[(i + n) % 3])
+        obs.append(FP.place(ob, (x, y, 0), (0, 0, rnd.uniform(0, 360)), c) or ob)
+    sd = S(f'tussock_seed_{n}', blend=0.002, detail=0.0024, color='#8a7a4a')
+    for _ in range(9):                  # last summer's seed heads, on bent stalks
+        x, y, c = rnd.choice(spots)
+        a, h = rnd.uniform(0, TAU), rnd.uniform(0.38, 0.52) * c
+        d = V(math.cos(a), math.sin(a), 0)
+        o = V(x, y, 0)
+        tip = o + d * h * 0.42 + V(0, 0, h)
+        sd.add(PD.limb([o, o + d * h * 0.12 + V(0, 0, h * 0.6), tip], [0.009, 0.0075, 0.0055]),
+               *[PD.ball(tip + d * 0.016 * j + V(rnd.uniform(-1, 1) * 0.006, rnd.uniform(-1, 1) * 0.006, 0.006 - 0.007 * j * j * 0.3), (0.02, 0.02, 0.024), blend=0.004) for j in range(4)])
+    obs.append(sd.mesh(FP.sward('tussock_seed', root='#5b522c', color='#85784a', tip='#a3935c', dead_share=0.2, h=0.5), wear=0.004))
+    return obs + tufts(rnd, [(-0.34, 0.03), (0.34, -0.18), (-0.06, -0.33), (0.3, 0.12)], size=(0.7, 1.05))
+
+
+def bramble():
+    """A knot of bramble: long arching canes rooting where they touch down, hooked with thorns, a few leaves held on."""
+    rnd = random.Random(171)
+    cn, th = S('bramble_canes', blend=0.003, detail=0.0026, color='#4a3528'), S('bramble_thorns', blend=0.001, detail=0.002, color='#6b5140')
+    lf = [S(f'bramble_leaf_{k + 1}', blend=0.001, detail=0.0024, color='#3a4224') for k in range(3)]
+    for k, s in enumerate(lf):          # three leaflets to a stalk
+        s.add(*[FT.leaf(random.Random(180 + k), (0, 0.02, 0), V(math.sin(a), math.cos(a), 0.12), L, w=0.62, lobes=0, t=0.005, curl=0.3) for a, L in ((0.0, 0.1), (1.05, 0.08), (-1.05, 0.08))])
+    lm = [FP.sward('bramble_leaf', root='#1c2212', color='#2e3a1d', tip='#4f5a2c', dead='#5e2f1c', dead_share=0.3, h=0.3, seed=61, flat=True),
+          FP.sward('bramble_leaf_old', root='#24160e', color='#43231a', tip='#5e3524', dead='#6b5530', dead_share=0.3, h=0.3, seed=62, flat=True)]
+    done, obs = {}, []
+    for c in range(13):
+        a = TAU * c / 13 + rnd.uniform(-0.2, 0.2)
+        o = V(rnd.uniform(-0.1, 0.1), rnd.uniform(-0.08, 0.08), -0.01)
+        L, H = rnd.uniform(0.32, 0.52), rnd.uniform(0.2, 0.42)
+        d, side = V(math.cos(a), math.sin(a), 0), V(-math.sin(a), math.cos(a), 0) * rnd.uniform(-0.12, 0.12)
+        P = [o + d * L * u + side * math.sin(u * math.pi) + V(0, 0, H * 4 * u * (1 - u) * (1.25 - 0.5 * u)) for u in np.linspace(0, 1.0, 9)]
+        r = rnd.uniform(0.0105, 0.015)
+        cn.add(PD.limb(P, [2 * r * (1.15 - 0.55 * i / 8) for i in range(9)], blend=0.002))
+        for i in range(8):
+            for q in (0.25, 0.75):
+                p, t = P[i].lerp(P[i + 1], q), (P[i + 1] - P[i]).normalized()
+                n_ = t.cross(V(rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+                th.add(PD.limb([p + n_ * r * 0.6, p + n_ * (r + 0.011) - t * 0.002, p + n_ * (r + 0.02) - t * 0.009], [0.0095, 0.006, 0.003]))
+                if i > 1 and rnd.random() < 0.17:
+                    k, old = rnd.randrange(3), rnd.random() < 0.25
+                    if (k, old) not in done:
+                        done[k, old] = ob = lf[k].mesh(lm[old], wear=0.004)
+                    else:
+                        ob = FP.copy(done[k, old])
+                    FP.place(ob, p + V(0, 0, 0.004), (rnd.uniform(-35, 25), rnd.uniform(-25, 25), rnd.uniform(0, 360)), rnd.uniform(0.6, 0.95))
+                    obs.append(ob)
+    m = FP.rind('bramble_cane', color='#4a3a34', seed=63, axis='x', moss=0.1, lichen=0.15, mud=0.6)
+    return obs + [cn.mesh(m, wear=0.004), th.mesh(FP.soft('bramble_thorn', '#33231d', '#6b5647', seed=64, speck=90.0, bump=1.0, edge=0.4), wear=0.003)] + \
+        tufts(rnd, [(-0.2, -0.2), (0.16, -0.24), (0.36, 0.0), (-0.36, 0.06), (0.0, -0.1)], size=(0.8, 1.2))
+
+
+def puddle():
+    """Standing water in a rut: a dark still sheet in a rim of churned mud, a few stones and tussocks at its edge."""
+    rnd = random.Random(172)
+    mud = S('puddle_mud', blend=0.02, detail=0.0042, color='#3a3024')
+    pts = []
+    for k in range(26):
+        a = TAU * k / 26
+        w = 1.0 + 0.09 * math.sin(2 * a + 1.0) + 0.07 * math.sin(3 * a) + 0.04 * math.sin(7 * a)
+        pts.append(V(0.47 * w * math.cos(a), 0.36 * w * math.sin(a), 0.0))
+        mud.add(PD.ball(pts[-1], (rnd.uniform(0.1, 0.16), rnd.uniform(0.09, 0.14), rnd.uniform(0.028, 0.06))))
+    mud.add(PD.raise_(PD.ball((0, 0, 0), 2.0), by=0.006, rough=0.03, blend=0.02), FP.ground())
+    water = _pool('puddle_water', [(0.0, 0.0, 0.46, 0.35), (-0.1, 0.05, 0.36, 0.29), (0.12, -0.04, 0.33, 0.28)], mat=T.water(), family='deco', color='#11161a', t=0.016)
+    st = S('puddle_stones', blend=0.004, detail=0.003, color='#66635b')
+    for x, y, s_ in ((-0.44, -0.16, 0.13), (-0.33, -0.27, 0.08), (0.42, 0.17, 0.11), (0.48, -0.06, 0.07), (0.13, 0.06, 0.09), (-0.12, -0.35, 0.06)):
+        st.add(FP.rock(rnd, (s_, s_ * 0.85, s_ * 0.6), at=(x, y, s_ * 0.14), yaw=rnd.uniform(0, 3), tilt=rnd.uniform(-10, 10), planes=8, nicks=6, edge=0.003, cracks=0, flat=0.76))
+    st.add(FP.ground())
+    return [mud.mesh(T.earth('puddle_mud', color='#2a2118')), water, st.mesh(T.stone('puddle_stone', color='#66625a', color2='#403e39', moss=0.3, lichen=0.3, seed=99, scale=1.6, mud_h=0.05), wear=0.008)] + \
+        tufts(rnd, [(-0.5, 0.02), (-0.46, 0.15), (0.45, 0.28), (0.36, 0.33), (0.3, -0.35)], size=(0.75, 1.15))
+
+
+def blood():
+    """Where somebody bled: one pool, the smear of a body dragged off it, drops flung clear."""
+    return [_pool('blood_stain', [(-0.06, 0.02, 0.27, 0.21), (0.12, -0.08, 0.17, 0.13), (-0.2, 0.12, 0.13, 0.1), (0.27, -0.13, 0.12, 0.055), (0.41, -0.18, 0.1, 0.035), (0.52, -0.23, 0.05, 0.02),
+                                  (-0.34, -0.07, 0.035, 0.03), (-0.28, -0.19, 0.045, 0.035), (-0.12, -0.27, 0.028, 0.025), (0.07, 0.27, 0.035, 0.03), (0.2, 0.2, 0.024, 0.02), (-0.4, 0.09, 0.022, 0.02), (0.05, -0.3, 0.02, 0.018)], mat=T.gore('blood_old', color='#330806', seed=47), family='deco')]
+
+
+def ash():
+    """A dead fire: a bed of grey ash in a broken ring of stones, charred ends lying in it."""
+    rnd = random.Random(174)
+    bed = S('ash_bed', blend=0.02, detail=0.004, color='#6b6761')
+    for _ in range(30):
+        a, r = rnd.uniform(0, TAU), 0.27 * math.sqrt(rnd.random())
+        bed.add(PD.ball((r * math.cos(a), 0.85 * r * math.sin(a), 0.0), (rnd.uniform(0.09, 0.17), rnd.uniform(0.08, 0.15), rnd.uniform(0.03, 0.075))))
+    bed.add(PD.raise_(PD.ball((0, 0, 0), 2.0), by=0.008, rough=0.02, blend=0.015), FP.ground())
+    st = S('ash_stones', blend=0.004, detail=0.003, color='#66635b')
+    for k in range(10):
+        if k in (3, 8):                 # two kicked out of the ring
+            continue
+        a, s_ = TAU * k / 10 + rnd.uniform(-0.1, 0.1), rnd.uniform(0.11, 0.17)
+        st.add(FP.rock(rnd, (s_, s_ * 0.8, s_ * 0.75), at=(0.35 * math.cos(a), 0.3 * math.sin(a), s_ * 0.2), yaw=a, tilt=rnd.uniform(-12, 12), planes=9, nicks=8, edge=0.004, cracks=1, flat=0.76))
+    st.add(FP.rock(rnd, (0.13, 0.11, 0.09), at=(0.5, -0.12, 0.025), yaw=0.6, planes=9, nicks=8, edge=0.004, cracks=0, flat=0.76), FP.ground())
+    lg = S('ash_brands', blend=0.004, detail=0.003, color='#1c1917')
+    for (x0, y0), (x1, y1), z1, d in (((-0.2, -0.12), (0.12, 0.05), 0.075, 0.062), ((0.22, -0.13), (-0.03, 0.06), 0.095, 0.056), ((0.02, 0.23), (0.02, -0.02), 0.085, 0.05), ((-0.25, 0.1), (-0.07, 0.03), 0.05, 0.042)):
+        o, e = V(x0, y0, 0.035), V(x1, y1, z1)
+        lg.add(PD.limb([o, o.lerp(e, 0.5) + V(0, 0, 0.006), e], [d, d * 0.94, d * 0.5], blend=0.003))
+        t = (e - o).normalized()
+        for j in range(5):              # charred into squares
+            p = o.lerp(e, 0.3 + 0.14 * j)
+            lg.add(PD.raise_(PD.limb([p + t.cross(V(0, 0, 1)) * d * 0.7, p + V(0, 0, d * 0.55), p - t.cross(V(0, 0, 1)) * d * 0.7], (0.008, 0.02, 0.02)), by=-0.004, blend=0.003))
+    lg.add(FP.ground())
+    return [bed.mesh(FP.soft('ash', '#35322f', '#66625c', seed=66, speck=60.0, bump=3.0, edge=0.5)),
+            st.mesh(T.stone('ash_stone', color='#5c5851', color2='#2b2927', moss=0.0, lichen=0.15, seed=101, scale=1.6, mud_h=0.05), wear=0.008),
+            lg.mesh(FP.soft('char', '#0f0d0c', '#5d5853', seed=67, speck=70.0, bump=3.0, edge=0.7))] + tufts(rnd, [(-0.46, -0.1), (0.42, 0.24), (-0.36, 0.28)], size=(0.6, 0.9))
+
+
+DECO = dict(bones=bones, skull=skull_, barrel=barrel, crate=crate, wheel=wheel_, stump=stump, log=log, plank=planks, reeds=reeds, fern=fern,
+            bramble=bramble, puddle=puddle, blood=blood, ash=ash)
 
 
 def deco(kind, n=1):
-    parts = rocks(n) if kind == 'rock' else DECO[kind]()
+    parts = rocks(n) if kind == 'rock' else tussock(n) if kind == 'tuft' else DECO[kind]()
     return _scaled(parts, FIG, turn=18.0 if kind == 'crate' else 0.0, at=(-0.07, 0.0) if kind == 'crate' else (0.0, 0.0))
 
 

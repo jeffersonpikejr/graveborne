@@ -34,7 +34,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, 'assets')]
 import bpy  # noqa: E402
 from gb import face as F, looks as LK, rig  # noqa: E402
 
-COMPANY = ('fighter', 'ranger', 'cleric', 'acolyte')
+COMPANY = ('fighter', 'ranger', 'cleric', 'acolyte', 'shade')
 REV_RIM = (0.72, 0.45, 1.0)   # a revenant is back-lit in blight violet
 
 

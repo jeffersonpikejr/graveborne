@@ -34,6 +34,7 @@ WEAPONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 def weapon_of(name, body=False):
     """The kept weapon picture a sprite takes, or None. A Commander's or a Veteran's is the plain variant's."""
     base = re.sub(r'_(commander|veteran)', '', name)
+    base = re.sub(r'^shade', 'acolyte', base)       # the Shade had no old sprite: she stands and is armed as the Acolyte is
     for p in ((f'body/{base}.png',) if body else (f'{name}.png', f'body/{base}.png')):
         if os.path.exists(os.path.join(WEAPONS, p)):
             return os.path.join(WEAPONS, p)
