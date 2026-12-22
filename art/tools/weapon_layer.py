@@ -133,6 +133,69 @@ def _label(m):
         lab = new
 
 
+# Where a shaft or a string crosses cloth of nearly its own colour the subtraction leaves gaps. These lines (pixels of
+# the 384 px sprite, half-width) say where it runs there, and its pixels are taken from the shipped sprite along them.
+# DROP: boxes of stray shadow or cloth. A revenant's are its living twin's.
+TRACE = {
+    'ranger_m': [(0.9, (215, 105), (180, 281)), (1.9, (215.4, 107), (220, 126), (222.5, 147), (222.8, 165), (220.7, 189)),
+                 (1.9, (216.7, 212), (212.8, 226), (205, 244), (194, 261), (181, 279)), (3.0, (172, 180), (168.8, 215))],
+    'ranger_f': [(0.9, (209.4, 117), (176.5, 281)), (1.9, (210, 118), (214, 136), (217.5, 155), (218, 173), (216.7, 191), (214, 206)),
+                 (1.9, (212.8, 219), (208.8, 233), (199.6, 251), (189, 266), (177.3, 279.5)), (3.0, (174.7, 184), (170.7, 217))],
+    'ranger_spear_m': [(3.0, (172, 180), (168.8, 215))], 'ranger_spear_f': [(3.0, (174.7, 184), (170.7, 217))],
+    'foe_brigand_captain_1_m': [(1.9, (172, 217), (277, 176))],
+    'foe_brigand_captain_1_f': [(1.9, (180, 219), (269, 176))],
+    'foe_blighttroll_1': [(4.6, (136, 226), (134, 256)), (4.8, (153, 119), (149, 150), (143, 184))],
+    'foe_blighttroll_2': [(4.4, (150, 229), (147.7, 263)), (4.8, (160.5, 124), (157, 160), (152.5, 194))],
+    'foe_houndrider_1_m': [(0.9, (256, 103), (212.6, 132)), (0.9, (212.6, 133), (215.5, 183)), (1.7, (256, 104), (256.3, 121), (255, 134), (253.5, 147), (251, 162))],
+    'foe_houndrider_1_f': [(0.9, (253.4, 107), (209.4, 133)), (0.9, (209.4, 134), (216, 182)), (1.7, (253.4, 108), (254.3, 125), (253.9, 141), (251.8, 155)),
+                           (1.7, (248.5, 164), (241, 171), (231, 177), (220.8, 180.4))],
+    'foe_houndrider_2_m': [(0.9, (259, 100), (210.6, 131)), (0.9, (210.6, 132), (214.7, 182)), (1.7, (258, 102), (256.6, 125), (255.5, 141), (253.4, 155))],
+    'foe_houndrider_2_f': [(0.9, (252.6, 106), (207.3, 131)), (0.9, (207.3, 132), (215, 181)), (1.7, (253, 107), (253.4, 133), (253.4, 143), (252.6, 155))],
+}
+DROP = {
+    'ranger_m': [(174, 70, 211, 118), (174, 118, 206, 142), (164, 192, 186, 222)], 'ranger_f': [(173, 84, 205, 150), (164, 198, 186, 224)],
+    'ranger_spear_m': [(162, 70, 240, 150), (162, 186, 190, 226)], 'ranger_spear_f': [(162, 84, 240, 160), (162, 192, 190, 228)],
+    'foe_archer': [(176, 194, 192, 226), (214, 186, 222, 246), (163, 164, 170, 236)], 'foe_cutthroat': [(180, 186, 226, 228)],
+    'cleric': [(164, 262, 182, 286)], 'acolyte': [(168, 86, 216, 152)], 'acolyte_spear': [(168, 86, 216, 152)],
+    'foe_husk': [(140, 202, 157, 222)], 'foe_husk_bloated': [(140, 202, 157, 222)], 'foe_husk_ironbound': [(140, 202, 157, 222)],
+    'foe_pikeman': [(198, 190, 216, 208)], 'foe_deserter': [(212, 226, 226, 250)],
+    'foe_brigand_captain_1_m': [(180, 186, 186, 204), (192, 198, 210, 210)],
+    'foe_blighttroll_1': [(130, 194, 155, 246)], 'foe_blighttroll_2': [(140, 202, 165, 252)],
+}
+
+
+def _along(d, pts, w):
+    """How much of each pixel a line covers (0 to 1): each step of it first settles on the strongest difference within
+    3 pixels to either side, so the points need only be roughly right."""
+    import numpy as np
+    P = np.array(pts, np.float32)
+    seg = np.linalg.norm(np.diff(P, axis=0), axis=1)
+    s = np.concatenate([[0], np.cumsum(seg)])
+    t = np.arange(0, s[-1], 0.5)
+    Q = np.stack([np.interp(t, s, P[:, k]) for k in (0, 1)], 1)
+    T = np.gradient(Q, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    nrm = np.stack([-T[:, 1], T[:, 0]], 1)
+    off = np.arange(-3, 3.01, 0.5)
+    X = Q[:, None] + nrm[:, None] * off[None, :, None]
+    x0, y0 = np.floor(X[..., 0]).astype(int), np.floor(X[..., 1]).astype(int)
+    fx, fy = X[..., 0] - x0, X[..., 1] - y0
+    v = d[y0, x0] * (1 - fx) * (1 - fy) + d[y0, x0 + 1] * fx * (1 - fy) + d[y0 + 1, x0] * (1 - fx) * fy + d[y0 + 1, x0 + 1] * fx * fy
+    mean = lambda a, k: np.convolve(np.pad(a, k, mode='edge'), np.ones(2 * k + 1) / (2 * k + 1), 'valid')
+    v = np.stack([mean(r, max(1, round(w))) for r in v])        # the middle of a wide shaft, not its brighter edge
+    v = np.stack([mean(c, 12) for c in v.T], 1) - 0.004 * np.abs(off)
+    o = off[v.argmax(1)]
+    o = np.array([np.median(o[max(0, i - 20):i + 21]) for i in range(len(o))])
+    o = np.convolve(np.pad(o, 10, mode='edge'), np.ones(21) / 21, 'valid')
+    C = Q + nrm * o[:, None]
+    yy, xx = np.mgrid[:d.shape[0], :d.shape[1]]
+    near = np.full(d.shape, 99.0, np.float32)
+    for x, y in C:
+        i0, i1, j0, j1 = int(y) - 8, int(y) + 10, int(x) - 8, int(x) + 10
+        near[i0:i1, j0:j1] = np.minimum(near[i0:i1, j0:j1], np.hypot(xx[i0:i1, j0:j1] - x, yy[i0:i1, j0:j1] - y))
+    return np.clip(w + 0.5 - near, 0, 1)
+
+
 def lift(names):
     """Shipped sprite minus empty-handed render = the weapon's own pixels, plus the shadow it throws on the ground."""
     import numpy as np
@@ -178,8 +241,18 @@ def lift(names):
             Q = np.stack([xx - c[0], yy - c[1]], -1) @ V
             line = (np.abs(Q[..., 0]) < 2.6) & (Q[..., 1] > t.min() - 120) & (Q[..., 1] < t.max() + 120)
             m |= line & (d > 0.022) & ~ground & _reach(line & (d > 0.022), q)
+        twin = name.replace('_revenant', '')
+        for x0, y0, x1, y1 in DROP.get(twin) or DROP.get(twin.rstrip('_mf12'), ()):
+            m[y0:y1, x0:x1] = False
+        if 'blighttroll' in name:       # the axe is near black: crystal and skin it only shades are not it
+            m &= (lum < 0.12) | ((W[..., 2] < W[..., 0]) & (lum < 0.3))
+        cover = m.astype(np.float32)
+        for w, *pts in TRACE.get(twin, ()):
+            cover = np.maximum(cover, _along(np.where(ground, 0, d), pts, w))
         out = np.zeros_like(W)
-        out[m] = W[m]
+        out[cover > 0] = W[cover > 0]
+        out[..., 3] *= cover
+        m = cover > 0
         sh = ~m & ground & (aw > an + 0.02)
         out[sh, :3] = 0
         out[sh, 3] = np.clip(1 - (1 - aw[sh]) / np.maximum(1 - an[sh], 1e-3), 0, 1)

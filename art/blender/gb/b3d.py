@@ -75,7 +75,7 @@ def export(family, parts, force=False):
         if not force and os.path.exists(npz) and os.path.exists(stamp) and open(stamp).read() == key:
             continue
         stl = os.path.join(out, f'{name}.{os.getpid()}.stl')
-        with gpu_slot(2, 'build'):          # two 3D Builds runs at once, whoever asks
+        with gpu_slot(4, 'build'):          # four 3D Builds runs at once, whoever asks
             r = subprocess.run([_cad(), folder, '--only', name + '.part', '--stl', stl], capture_output=True, text=True)
         text = r.stdout + r.stderr
         bad = [ln for ln in text.splitlines() if re.search(r'\b(ERROR|failed|Fault found|left out)\b', ln)

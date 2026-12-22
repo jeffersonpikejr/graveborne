@@ -15,7 +15,7 @@ import os
 import re
 import shutil
 
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 GROUND = (40, 36, 27, 255)          # TILE_BG.grass  #28241b
 GROUND_LIT = (46, 42, 32, 255)
@@ -55,8 +55,13 @@ def arm(im, path):
     if os.path.exists(head):
         keep = ImageChops.invert(Image.open(head).convert('RGBA').getchannel('A').resize(im.size, Image.LANCZOS))
         lay.putalpha(ImageChops.multiply(lay.getchannel('A'), keep))
-    im.alpha_composite(lay)
-    return im
+    solid = lay.convert('RGB').convert('L').point(lambda v: 255 if v else 0)     # pure black is the shadow it throws:
+    under = Image.new('RGBA', im.size)                                          # that lies on the ground, under the figure
+    under.putalpha(ImageChops.multiply(lay.getchannel('A'), ImageChops.invert(solid)).filter(ImageFilter.GaussianBlur(1.5)))
+    under.alpha_composite(im)
+    lay.putalpha(ImageChops.multiply(lay.getchannel('A'), solid))
+    under.alpha_composite(lay)
+    return under
 
 
 def ship(paths, out, px=SHIP_PX, quality=90):
