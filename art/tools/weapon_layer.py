@@ -146,6 +146,8 @@ TRACE = {
     'foe_brigand_captain_1_f': [(1.9, (180, 219), (269, 176))],
     'foe_blighttroll_1': [(4.6, (136, 226), (134, 256)), (4.8, (153, 119), (149, 150), (143, 184))],
     'foe_blighttroll_2': [(4.4, (150, 229), (147.7, 263)), (4.8, (160.5, 124), (157, 160), (152.5, 194))],
+    'prop_corpse_3': [(3.3, (195.5, 178), (204.5, 169.5)), (1.2, (174.5, 199.5), (196, 178)), (3.3, (225, 212.5), (233.5, 206)),
+                      (1.2, (207, 231), (225, 214))],                # its bare render kept the arrows, so there is no difference to settle on
     'foe_houndrider_1_m': [(0.9, (256, 103), (212.6, 132)), (0.9, (212.6, 133), (215.5, 183)), (1.7, (256, 104), (256.3, 121), (255, 134), (253.5, 147), (251, 162))],
     'foe_houndrider_1_f': [(0.9, (253.4, 107), (209.4, 133)), (0.9, (209.4, 134), (216, 182)), (1.7, (253.4, 108), (254.3, 125), (253.9, 141), (251.8, 155)),
                            (1.7, (248.5, 164), (241, 171), (231, 177), (220.8, 180.4))],
@@ -248,7 +250,7 @@ def lift(names):
             m &= (lum < 0.12) | ((W[..., 2] < W[..., 0]) & (lum < 0.3))
         cover = m.astype(np.float32)
         for w, *pts in TRACE.get(twin, ()):
-            cover = np.maximum(cover, _along(np.where(ground, 0, d), pts, w))
+            cover = np.maximum(cover, _along(np.where(ground | name.startswith('prop'), 0, d), pts, w))
         out = np.zeros_like(W)
         out[cover > 0] = W[cover > 0]
         out[..., 3] *= cover

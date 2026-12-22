@@ -96,7 +96,7 @@ def _tail_path(collar, D, H, hf):
     pts = [Vector((0.058, 0.05, -0.06)), Vector((0.085, 0.005, -0.125)), Vector((0.062, -0.05, -0.18))]
     for a, z, lift in ((-44.0, 1.6 * hf + 0.006, 0.02), (-54.0, 1.535 * hf, 0.016)):
         pts.append(Hi @ collar.point(a, z, lift=lift)[0])
-    for a, z, clear in ((-62.0, 1.44 * hf, 0.042), (-68.0, 1.34 * hf, 0.04)):
+    for a, z, clear in ((-60.0, 1.47 * hf, 0.062), (-64.0, 1.41 * hf, 0.066), (-68.0, 1.34 * hf, 0.062)):
         pts.append(Hi @ D.on(a, z, clear)[0])
     return pts
 
