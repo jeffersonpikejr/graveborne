@@ -105,7 +105,7 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     brass_pts = []
 
     # ---------------------------------------------------------------- legs: cuisses, poleyns, greaves, sabatons
-    steel_l, dark, boot = S('legplate'), S('greaves'), S('boots', color='#2b2017')
+    steel_l, dark, boot = S('legplate'), S('greaves_vet' if vet else 'greaves'), S('boots', color='#2b2017')
     odd = S('greave_odd') if vet else None
     for hip, knee, ank, s in legs:
         d = knee - hip
@@ -247,7 +247,7 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
         brass_pts += [c + Vector((x, y, z)) for x, y, z in ((-0.036, 0.008, -0.044), (0.034, -0.026, -0.038), (0.038, -0.026, 0.038), (-0.032, 0.008, 0.044))]
 
     # ---------------------------------------------------------------- arms: pauldrons, rerebraces, couters, gauntlets
-    ar, gilt = S('armplate', detail=0.0026), S('gilt_vet' if vet else 'gilt_cmd', color='#6b5426')
+    ar, gilt = S('armplate_vet' if vet else 'armplate', detail=0.0026), S('gilt_vet' if vet else 'gilt_cmd', color='#6b5426')
     for (a, b, c), s in arms:
         u = b - a
         L = u.length
