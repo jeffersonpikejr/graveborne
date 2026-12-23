@@ -1,0 +1,11 @@
+partdown 2
+part "town 2 hut wall" {
+  material "PLA"
+  color "#b0a58d"
+  made by print
+  body = sculpt([
+    slab(polygon([[-160, 0], [160, 0], [160, 200], [0, 440], [-160, 200]], corner: 4), 360, on: yz, round: 6),
+    raise(ball([0, 0, 100], d: 2000), by: 4, rough: 90, blend: 30),
+    raise(ball([0, 0, 100], d: 2000), by: 1.6, rough: 25, blend: 20)
+  ], blend: 3, detail: 5)
+}

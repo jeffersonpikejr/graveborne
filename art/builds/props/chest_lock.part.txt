@@ -1,0 +1,21 @@
+partdown 2
+part "chest lock" {
+  material "PLA"
+  color "#6f5a2d"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-58, -75], [0, -90], [58, -75], [62, 50], [-62, 50]], corner: 10), 18, on: xz, round: 7),
+    limb([[0, -4, 115], [0, -12, 30], [0, -14, -12]], d: [36, 16, 20], blend: 2),
+    ball([0, -15, -12], d: [44, 18, 50], blend: 2),
+    cut(group([
+    ball([0, -24, -6], d: [14, 30, 14]),
+    limb([[0, -24, -10], [0, -24, -27]], d: [[6, 30, 6], [6, 30, 6]])
+  ])),
+    ball([-46, -10, -60], d: 13, blend: 0.8),
+    ball([-46, -10, 36], d: 13, blend: 0.8),
+    ball([46, -10, -60], d: 13, blend: 0.8),
+    ball([46, -10, 36], d: 13, blend: 0.8)
+  ], at: [0, -292, 365])
+  ], blend: 1.5, detail: 2)
+}

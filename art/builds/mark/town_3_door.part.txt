@@ -1,0 +1,9 @@
+partdown 2
+part "town 3 door" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-90, 10], [90, 10], [90, 210], [-90, 210]]), 30, on: xz, at: [0, -202, 0])
+  ], blend: 3, detail: 5)
+}

@@ -1,0 +1,16 @@
+partdown 2
+part "town 3 leaf" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-87.47, 0], [-88.57, 220], [-115.02, 220], [-114.59, 0]], corner: 3), 50, on: xz, round: 5, at: [0, -205, 0]),
+    slab(polygon([[111.83, 0], [112.97, 220], [85.18, 220], [84.86, 0]], corner: 3), 50, on: xz, round: 5, at: [0, -205, 0]),
+    slab(polygon([[-130, 207.27], [130, 209.05], [130, 235.53], [-130, 237.12]], corner: 3), 54, on: xz, round: 5, at: [0, -207, 0]),
+    group([
+    slab(polygon([[0, 12], [90, 12], [90, 205], [0, 205]]), 14, on: xz, round: 3),
+    slab(polygon([[8.16, 43.88], [97.95, 164.03], [83.33, 175], [-8.1, 56.07]], corner: 3), 30, on: xz, round: 5, at: [0, -1, 0]),
+    slab(polygon([[0, 170.68], [90, 171.63], [90, 188.46], [0, 190.04]], corner: 3), 30, on: xz, round: 5, at: [0, -1, 0])
+  ], at: [100, -220, 0], turn: [0.00 deg, 0.00 deg, -28.00 deg], blend: 1)
+  ], blend: 1, detail: 3.6)
+}

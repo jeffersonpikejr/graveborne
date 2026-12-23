@@ -1,0 +1,11 @@
+partdown 2
+part "town 1 a dark" {
+  material "PLA"
+  color "#0b0908"
+  made by print
+  body = sculpt([
+    slab(polygon([[-82.5, 20], [22.5, 20], [22.5, 210], [-82.5, 210]]), 20, on: yz, at: [274, 0, 0]),
+    slab(polygon([[95, 90], [165, 90], [165, 160], [95, 160]]), 20, on: xz, at: [0, -184, 0]),
+    slab(polygon([[-34, -30], [34, -30], [34, 30], [-34, 30]]), 10, on: xy, at: [120, 0, 704])
+  ], blend: 3, detail: 5)
+}

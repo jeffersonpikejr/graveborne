@@ -1,0 +1,9 @@
+partdown 2
+part "town 1 chapel bed" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-221.57, 264.69], [0, 786.02], [221.57, 264.69], [205.61, 266.45], [0, 742], [-205.61, 266.45]], corner: 2.64), 690, on: yz, round: 6.6)
+  ], blend: 3, detail: 6)
+}

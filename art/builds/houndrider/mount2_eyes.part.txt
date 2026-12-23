@@ -1,0 +1,11 @@
+partdown 2
+part "mount2 eyes" {
+  material "PLA"
+  color "#9a5cf0"
+  made by print
+  body = sculpt([
+    group([
+    ball([36, -92, 30], d: [24, 24, 18], pair: true)
+  ], at: [0, -600, 760], turn: [14.00 deg, 0.00 deg, 18.00 deg])
+  ], blend: 1, detail: 1.6)
+}

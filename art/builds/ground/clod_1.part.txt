@@ -1,0 +1,20 @@
+partdown 2
+part "ground: clod 1" {
+  material "PLA"
+  color "#6b6352"
+  made by print
+  body = sculpt([
+    ball([0, 0, 10], d: [110, 85, 70]),
+    ball([-28.51, 24.91, 11.32], d: 48.06, blend: 8),
+    ball([-0.18, -27.16, 25.64], d: 45.25, blend: 8),
+    ball([34.91, -17.67, 15.15], d: 35.36, blend: 8),
+    ball([29.11, -15.63, 24.44], d: 34.3, blend: 8),
+    ball([22.77, 26.45, 18.26], d: 27.71, blend: 8),
+    ball([-11.99, -32.55, 8.84], d: 47.14, blend: 8),
+    ball([11.19, -32.77, 9.81], d: 44.4, blend: 8),
+    ball([2.37, -30.81, 20.89], d: 42.77, blend: 8),
+    ball([4.44, -33.49, 13.53], d: 37.01, blend: 8),
+    raise(ball([0, 0, 0], d: 4000), by: 7, rough: 30, blend: 18),
+    raise(ball([0, 0, 0], d: 4000), by: 3, rough: 13, blend: 7.8)
+  ], blend: 4, detail: 3.2)
+}

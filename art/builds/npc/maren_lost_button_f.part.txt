@@ -1,0 +1,9 @@
+partdown 2
+part "maren lost button f" {
+  material "PLA"
+  color "#a9a18c"
+  made by print
+  body = sculpt([
+    limb([[-3, -126.55, 1106], [0, -132.55, 1102], [4, -129.55, 1094]], d: 2.6)
+  ], blend: 0.6, detail: 1.2)
+}

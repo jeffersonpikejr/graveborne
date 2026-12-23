@@ -6,30 +6,37 @@ it astride behind the withers, knees out round its barrel, in the Brigand Archer
 raw-leather jerkin over a mustard shirt, breeches and calf wraps, a quiver at the hip), the hunting bow at half-draw.
 At 26 px a Hound-Rider is a bowman up on a dog that runs over the edge of its tile.
 
-Built from gb/beast.py (the hound; the seat: beast.legs and beast.Posed, the rider's legs posed astride by IK and his
-clothes laid on him as on any body), the brigand kit (brigand.py) and the archer's bow. Both forms, two looks each.
-The hound in corpse mode's palette, the rider among the living; no violet back-light.
+Modelled in Claude 3D Builds, one part per material, in art/builds/houndrider: the hound by gb/forms_beasts.py (the
+Blight-hound's own hand, unspined and unopened), the rider here on gb/body.py's Frame, his legs posed astride by IK
+(beast.ik). The bow, the arrow and the quiver are not modelled: they are the 2D layer art/weapons keeps, and both
+fists close on nothing exactly where it needs them. Both forms, two looks each. The hound in corpse mode's palette,
+the rider among the living; no violet back-light.
 """
 import math
 
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from gb import beast as BE
 from gb import body as BD
 from gb import face as F
-from gb import garb as GB
+from gb import forms as FM
+from gb import forms_beasts as FB
 from gb import grit as G
 from gb import kit as K
 from gb import looks as LK
 from gb import mat as M
+from gb import pd as PD
 
-import brigand as BR
-
-FIG_SCALE = BR.FIG_SCALE
+FAMILY = 'houndrider'
+FIG_SCALE = 0.6
 MOUNT = 1.4             # the great hound: the hound's rig at 1.4 of a dog's size
 SEAT_Y = 0.0            # where the rider sits along the hound's back (hound space)
 TURN = -30.0
+LOOKS = 100             # the brigands' heads: looks.foe(form, LOOKS + k), rough (brigand.py)
+
+# the brigand palette: faded ochre and mustard rags, undyed raw leather, rusted iron, dun
+PAL = dict(ochre='#7a6134', mustard='#6c6145', dun='#655c4b', umber='#4a3f30', raw='#7a5a3a', slate='#56626b')
 
 VARIANTS = {}
 for _f, _sex in (('m', 'male'), ('f', 'female')):
@@ -69,129 +76,288 @@ def pose(sex, half_width):
     return fr, feet
 
 
+def saddle(n, q, flesh, top, half, seed):
+    """The rag of a blanket over the great hound's back, its girth and the noose round its neck (figure space).
+    Returns (cloth, leather, rope, iron) sculpts."""
+    rnd = np.random.default_rng(seed)
+    X = MOUNT
+    rag = PD.Sculpt(FAMILY, f'rag{n}', blend=0.007, detail=0.0036, color='#6c6145')
+    lea = PD.Sculpt(FAMILY, f'girth{n}', blend=0.003, detail=0.0034, color='#5a4230')
+    rp = PD.Sculpt(FAMILY, f'noose{n}', blend=0.002, detail=0.003, color='#7a6c54')
+    ir = PD.Sculpt(FAMILY, f'girth_iron{n}', blend=0.001, detail=0.0024, color='#4b4642')
+
+    def over(y, ph, lift):                  # a point of the cloth at angle ph round the barrel (90: the ridge)
+        o = (0.0, y / X, 0.62)
+        u = (math.cos(math.radians(ph)), 0.0, math.sin(math.radians(ph)))
+        p = np.asarray(flesh.cast(o, u), np.float32) * X
+        return p + np.array(u, np.float32) * lift
+    cols = 15
+    y0, y1 = SEAT_Y * X - 0.265, SEAT_Y * X + 0.315
+    w = (y1 - y0) / cols
+    hem = {1.0: [], -1.0: []}
+    for k in range(cols):
+        y = y0 + w * (k + 0.5)
+        f = 1.0 if k % 2 else 0.0
+        for s in (1.0, -1.0):
+            drop = 0.17 + 0.05 * math.sin(k * 1.9 + s) + rnd.uniform(-0.03, 0.03)
+            pts, ds = [], []
+            for j in range(6):              # from the ridge down to the barrel's widest
+                ph = 90.0 - 17.5 * j
+                p = over(y, ph if s > 0 else 180.0 - ph, 0.012 + 0.012 * f * j / 5.0)
+                pts.append(p)
+                ds.append((0.016, w * 1.5, 0.016))
+            for j in (1, 2, 3):             # and hanging free below it
+                v = j / 3.0
+                pts.append(pts[5] + np.array((s * (0.012 * v + 0.012 * f * v), 0.012 * math.sin(k + j) + 0.02 * v * (k / cols - 0.5), -drop * v), np.float32))
+                ds.append((0.015, w * (1.55 if j < 3 else 1.0), 0.016))
+            rag.add(PD.limb([tuple(p) for p in pts], ds, blend=0.006))
+            hem[s].append(pts[-2])
+    for s in (1.0, -1.0):                   # a border sewn along it, and draggled ends
+        rag.add(PD.limb([tuple(p + np.array((s * 0.006, 0, 0.01), np.float32)) for p in hem[s]], (0.014, 0.014, 0.024), blend=0.004))
+    for x_, ph in ((0.0, 70.0), (0.0, 112.0)):      # creases dragged across it by the rider's weight
+        rag.add(PD.limb([tuple(over(y0 + 0.03 + 0.055 * j, ph - 3.0 * j * (1 if ph < 90 else -1), 0.018)) for j in range(9)], [0.012, 0.018, 0.02, 0.02, 0.018, 0.02, 0.02, 0.018, 0.012], blend=0.012))
+    gy = SEAT_Y * X + 0.17
+    ring = [over(gy + 0.012 * math.sin(math.radians(a * 2)), a, 0.03 if 0 < a < 180 else 0.012) for a in np.linspace(90, 450, 25)]
+    ring = [tuple(p) for p in ring]
+    ring[-1] = ring[0]
+    lea.add(PD.limb(ring, (0.013, 0.05, 0.013)))
+    for off in (-0.02, 0.02):
+        lea.add(PD.limb([(p[0] * 1.006, p[1] + off, p[2] + 0.001) for p in ring[:-1]] + [(ring[0][0] * 1.006, ring[0][1] + off, ring[0][2] + 0.001)], (0.016, 0.007, 0.016), blend=0.001))
+    b = over(gy, 14.0, 0.038)               # its buckle, on the near flank
+    ir.add(PD.group([PD.slab([(-0.036, -0.034), (0.036, -0.034), (0.036, 0.034), (-0.036, 0.034)], 0.014, on='xz', corner=0.01, round=0.006),
+                     PD.cut(PD.slab([(-0.022, -0.02), (0.022, -0.02), (0.022, 0.02), (-0.022, 0.02)], 0.05, on='xz', corner=0.004)),
+                     PD.limb([(0, -0.006, -0.03), (0, -0.006, 0.03)], 0.009)], at=tuple(b), turn=(0, 0, 90)))
+    # the noose: rope round the root of the neck, over the mane, its end trailing
+    nb = (np.array((0, -0.37, 0.665), np.float32) * 0.62 + np.asarray(q.head_pt((0.0, 0.055, -0.012))) * 0.38)
+    ax = FB.unit(np.asarray(q.head_pt((0.0, 0.055, -0.012))) - np.array((0, -0.33, 0.665), np.float32))
+    e1 = np.array((1.0, 0, 0), np.float32)
+    e1 = FB.unit(e1 - ax * float(e1 @ ax))
+    e2 = np.cross(ax, e1)
+    lp = []
+    for k in range(17):
+        a = 2 * math.pi * k / 16
+        u = e1 * math.cos(a) + e2 * math.sin(a)
+        lp.append(tuple((np.asarray(flesh.cast(nb, u)) + u * 0.014 + ax * 0.012 * math.sin(a * 2)) * X))
+    lp[-1] = lp[0]
+    rp.add(*FB.rope(lp, 0.027, closed=True))
+    k0 = max(range(16), key=lambda i: lp[i][0] - 0.4 * lp[i][1])
+    p0 = np.array(lp[k0], np.float32)
+    rp.add(PD.ball(tuple(p0 + np.array((0.008, -0.008, 0), np.float32)), (0.042, 0.042, 0.04)))
+    rp.add(*FB.rope([p0, p0 + np.array((0.03, -0.03, -0.05), np.float32), p0 + np.array((0.034, -0.026, -0.1), np.float32), p0 + np.array((0.036, -0.016, -0.15), np.float32)], 0.022))
+    for a in (0.2, 1.8, 3.2, 4.9):
+        e = p0 + np.array((0.036, -0.016, -0.15), np.float32)
+        rp.add(PD.limb([tuple(e), tuple(e + np.array((0.016 * math.cos(a), 0.016 * math.sin(a), -0.05), np.float32))], [0.012, 0.005]))
+    return rag, lea, rp, ir
+
+
 def build(v, seed=7, turn=TURN, look=None, head=True):
     """One variant (VARIANTS)."""
     sex = v.get('sex', 'male')
     n = v.get('n', 1)
     form = 'm' if sex == 'male' else 'f'
+    mseed = 7 + 29 * n                      # the hound is one animal, whoever rides it
     seed = seed + 29 * n + (5 if form == 'f' else 0)
     fig = K.root('figure')
 
     # ---------------------------------------------------------------- the great hound
     md = MOUNTS[n]
     M.set_mode(revenant=True, corpse=True)
-    hide = G.skin(f'mount_hide{n}', md['hide'], windburn=0.0, dirt=1.0, rot=0.6, seed=seed)
-    fur = G.hair(f'mount_fur{n}', md['fur'], seed=seed + 1, flow='back')
-    bone = G.cloth('mount_bone', color='#b9ae95', blood=0.25, mud=0.3, grime=0.7, kind='bone', seed=seed + 2)
     q = BE.Quad(**md['pose'])
-    mparts, _ = BE.hound('mount', q, hide, fur, bone, seed=seed, spines=0.0, glow=0.9, patch=0.42)
+    top = q.top(SEAT_Y) * MOUNT
+    half = q.side(SEAT_Y, q.top(SEAT_Y) - 0.2) * MOUNT
+
+    def clear(P):                           # no coat under the saddle rag
+        return np.maximum(np.abs(P[:, 1] - 0.02) - 0.19, 0.5 - P[:, 2])
+    mparts, info = FB.hound(FAMILY, f'mount{n}', q, md['pose'], FB.hound_materials(f'mount{n}', mseed, md['hide'], md['fur'], rot=0.6),
+                            seed=mseed, spines=0.0, glow=0.9, patch=0.36, clear=clear)
     mount = K.root('mount')
     K.parent(mparts, mount)
     mount.scale = (MOUNT,) * 3
     mount.parent = fig
-    top = q.top(SEAT_Y) * MOUNT
-    half = q.side(SEAT_Y, q.top(SEAT_Y) - 0.2) * MOUNT
 
-    # ---------------------------------------------------------------- the rider
     M.set_mode(revenant=False)
+    rag, girth, noose, giron = saddle(n, q, info['flesh'], top, half, mseed)
+    raw = G.leather('rider_raw', color=PAL['raw'], scuff_c='#a07d56', blood=0.2, mud=1.2, seed=43)
+    iron = G.steel('rider_iron', color='#4b4642', rust=1.1, blood=0.3, grime=0.8, seed=61, edge=0.6, dents=0.8, dirt=0.5)
+    ropem = G.cloth('rider_rope', color='#5e5340', blood=0.1, mud=0.8, grime=1.0, seed=62)
+    blanket = G.cloth(f'saddle_rag{n}', color=PAL['mustard'], blood=0.2, mud=0.4, grime=0.8, seed=mseed + 6, patches=(0.11, 0.2, (PAL['dun'], PAL['slate'])))
+    K.parent([rag.mesh(blanket, wear=0.01), girth.mesh(raw), noose.mesh(ropem), giron.mesh(iron)], fig)
+
+    # ---------------------------------------------------------------- the rider: his frame, his cloth
     fr, feet = pose(sex, half)
-    hf = fr.hf
-    J = fr.joints
-    Jn = np.array(list(J.values()))
-    lo, hi = Jn.min(0) - 0.27, Jn.max(0) + 0.27
-    hi[2] = 1.58 * hf
-    D = BE.Posed(fr, BE.figure_field(fr, feet=feet), lo, hi, grid=0.004)
+    hf, J = fr.hf, fr.joints
+    f = fr.f
     H = fr.head_frame(v.get('portrait') or v.get('level'))
     if look is None:
-        look = BR.look_for(form, 30 + n)
-    mt = BR.materials()
+        look = LK.foe(form, LOOKS + 30 + n)
     skin = G.skin(f'rider_skin_{look["id"]}', look['skin_hex'], windburn=look['windburn'], dirt=look['dirt'])
-    cowl = G.cloth(f'rider_cowl{n}', color=(BR.PAL['ochre'], '#6b5530')[n - 1], blood=0.2, mud=0.8, grime=0.8,
-                   seed=seed + 1)
-    jerk = G.leather('rider_jerkin', color=BR.PAL['raw'], scuff_c='#a07d56', blood=0.25, mud=1.2, seed=seed + 2)
-    quiv = G.leather('rider_quiver', color='#5e4630', seed=seed + 3)
-    bowwood = G.wood('hunting_bow', color='#5a3a22', seed=seed + 4)
-    horn = G.wood('bow_horn', color='#8f8671', seed=46)
-    string = G.flat('bowstring', '#b3a88c')
-    shaft = G.wood('shaft', color='#86704f', seed=47)
-    point = G.steel('arrowhead', color='#3a3b3e', rust=0.6, blood=0.3, seed=52, edge=0.6)
-    grey = G.cloth('fletch', color='#8d897e', blood=0.0, mud=0.0, grime=0.2, seed=53)
-    ochf = G.cloth('fletch_ochre', color=BR.PAL['ochre'], blood=0.0, mud=0.0, grime=0.2, seed=54)
-    blanket = G.cloth('saddle_rag', color=BR.PAL['mustard'], blood=0.2, mud=0.6, grime=0.9, seed=seed + 6,
-                      patches=(0.11, 0.2, (BR.PAL['dun'], BR.PAL['slate'])))
-    parts = [D.skin('rider_body', skin)]
+    cowl_m = G.cloth(f'rider_cowl{n}', color=(PAL['ochre'], '#6b5530')[n - 1], blood=0.06, mud=0.8, grime=1.0, seed=seed + 1)
+    jerk = G.leather('rider_jerkin', color=PAL['raw'], scuff_c='#a07d56', blood=0.25, mud=1.0, seed=seed + 2, crackle=0.2)
+    shirt_m = G.cloth('rider_shirt', color='#8a7a58', blood=0.05, mud=0.8, grime=0.8, seed=32)
+    breech = G.cloth('rider_breeches', color=PAL['umber'], blood=0.15, mud=1.2, grime=0.7, seed=37)
+    wrapm = G.cloth('rider_wraps', color=PAL['dun'], blood=0.05, mud=1.2, grime=0.9, seed=39)
+    shoem = G.leather('rider_shoes', color='#5a4230', mud=1.6, seed=12)
+    hk = (fr.ratio('hand', 0) + fr.ratio('hand', 1)) / 2
+    a0, a1, a2, a3 = f['arm']
+    l0, l1, l2, l3, l4 = f['leg']
 
-    def shin(t0, radius):       # down each shin from t0 of the way from the knee, the foot with it
-        def region(P):
-            out = None
-            for s in 'lr':
-                kn, an = J['kn_' + s], J['an_' + s]
-                toe = feet[s][0] / np.linalg.norm(feet[s][0])
-                d = np.minimum(F._cap(P, kn + (an - kn) * t0, an, radius), F._cap(P, an, an + toe * 0.2, radius))
-                out = d if out is None else np.minimum(out, d)
-            return out
-        return region
+    def S(name, blend=0.006, detail=0.003, color='#7a5a3a'):
+        return PD.Sculpt(FAMILY, f'{name}{n}_{form}', blend=blend, detail=detail, color=color)
 
-    def foot(P):
-        out = None
-        for s in 'lr':
-            an = J['an_' + s]
-            toe = feet[s][0] / np.linalg.norm(feet[s][0])
-            d = F._cap(P, an + np.array((0.0, 0.0, 0.02), np.float32), an + toe * 0.22, 0.1)
-            out = d if out is None else np.minimum(out, d)
-        return out
+    def U(x, y, u):                         # a place on the upright body (male heights), carried with the bent back
+        return fr.from_upper(np.array((x, y, u * hf), np.float32))
 
-    parts.append(D.layer('breeches', mt['breeches'], lambda P: np.full(len(P), 0.0035, np.float32),
-                         lambda P: np.maximum(P[:, 2] - 1.0 * hf, -D.arms(1.2)(P)), inner=0.002, tris=9000))
-    parts.append(D.layer('wraps', mt['wraps'], GB.wraps(fr), lambda P: np.maximum(shin(0.22, 0.1)(P), -foot(P)),
-                         inner=-0.0015, feather=0.002, floor=0.9, tris=7000))
-    parts.append(D.layer('shoes', mt['shoes'], lambda P: np.full(len(P), 0.0045, np.float32), foot, inner=-0.001,
-                         tris=6000, smooth=40))
-    parts.append(D.layer('shirt', mt['shirt'], lambda P: np.full(len(P), 0.0045, np.float32),
-                         lambda P: np.maximum(BR.band(fr, D, 0.88, 1.545)(P), -D.hands(cuff=0.02)(P)), inner=0.003,
-                         tris=11000, smooth=45))
+    def T(u, clear):                        # the trunk's section there: centre, full width and depth
+        w, df, db = (float(c) for c in fr.torso(u))
+        return U(0.0, (db - df) / 2, u), 2 * (w + clear), df + db + 2 * clear
+    parts = []
 
-    def jerkin_region(P):
-        r = np.maximum(BR.band(fr, D, 0.9, 1.5)(P), D.trunk(0.004)(P))
-        lace = np.maximum(np.abs(P[:, 0]) - 0.011, np.maximum(P[:, 1], 1.22 * hf - P[:, 2]))
-        return np.maximum(r, -lace)
-    parts.append(D.layer('jerkin', jerk, lambda P: np.full(len(P), 0.0165, np.float32), jerkin_region, inner=-0.0095,
-                         feather=0.002, floor=0.9, tris=9000, smooth=40))
-    parts.append(D.layer('bracer', mt['raw'], lambda P: np.full(len(P), 0.013, np.float32),
-                         D.forearm('l', 0.4, 0.95, radius=0.09), inner=-0.005, feather=0.0015, floor=0.95, tris=3000,
-                         smooth=35))
-    zb = 1.04 * hf
-    BR.belt(D, fr, zb, mt['raw'], mt['iron'], parts)
+    # ---------------------------------------------------------------- legs: breeches, wraps, turnshoes
+    br, wr, sh, lc = S('breeches', 0.012, color='#4a3f30'), S('wraps', 0.003, color='#655c4b'), S('shoes', 0.006, 0.0028, '#5a4230'), S('straps', 0.002, 0.0026, '#7a5a3a')
+    c95, w95, d95 = T(0.95, 0.012)
+    br.add(PD.limb([tuple(T(u, 0.012)[0]) for u in (0.9, 0.95, 1.03)], [(T(u, 0.012)[1], T(u, 0.012)[2], 0.05) for u in (0.9, 0.95, 1.03)]))
+    if f['hipmass'] > 0.02:
+        br.add(PD.ball((0, 0.02, 0.94 * hf), (2 * fr.hips(), d95 * 0.95, 0.2), blend=0.03))
+    for side, s in (('l', 1.0), ('r', -1.0)):
+        hp, kn, an = J['hp_' + side], J['kn_' + side], J['an_' + side]
+        br.add(FB.sleeve(hp, kn, l0 + 0.012, l2 + 0.022, seed=seed + 3 + (s > 0), wrinkles=8, depth=0.021, bulge=0.012, t0=-0.05, t1=0.98, bunch=0.5),
+               PD.ball(tuple(kn), 2 * l2 + 0.036, blend=0.012),
+               FB.sleeve(kn, an, l2 + 0.018, l3 + 0.016, seed=seed + 5 + (s > 0), wrinkles=2, depth=0.015, t0=0.0, t1=0.2, hem=True))
+        th_ = FB.unit(kn - hp)
+        pk = kn - th_ * 0.055 + FB.unit(FB._v(s * 0.35, -0.55, 0.75) - th_ * float(FB._v(s * 0.35, -0.55, 0.75) @ th_)) * (l2 + 0.018)       # a patch let in over the knee
+        e_ = FB.unit(np.cross(th_, pk - kn))
+        br.add(PD.raise_(PD.limb([tuple(pk - th_ * 0.032), tuple(pk + th_ * 0.032)], 0.082), by=0.0045, blend=0.002))
+        for i in range(12):
+            g_ = 2 * math.pi * i / 12
+            o2 = th_ * math.cos(g_) + e_ * math.sin(g_)
+            br.add(PD.raise_(PD.limb([tuple(pk + o2 * 0.05 + th_ * 0.022 * math.cos(g_)), tuple(pk + o2 * 0.034 + th_ * 0.022 * math.cos(g_))], 0.009), by=0.003, blend=0.002))
+        for k in range(4):                  # drags from the seat toward the knee
+            g_ = 0.6 + 0.8 * k
+            o1, o2 = e_ * math.cos(g_) + np.cross(e_, th_) * math.sin(g_), e_ * math.cos(g_ + 0.5) + np.cross(e_, th_) * math.sin(g_ + 0.5)
+            br.add(PD.limb([tuple(hp + (kn - hp) * 0.35 + o1 * (l0 * 0.65 + l2 * 0.35 + 0.004)), tuple(hp + (kn - hp) * 0.62 + (o1 + o2) / 2 * (l0 * 0.4 + l2 * 0.6 + 0.012)), tuple(hp + (kn - hp) * 0.86 + o2 * (l2 + 0.012))], [0.012, 0.02, 0.012], blend=0.014))
+        for k in range(3):                  # the knee's own creases
+            br.add(PD.limb([tuple(kn + FB._v(s * 0.02 + 0.05 * math.cos(a), -0.012 + 0.012 * k, 0.03 - 0.022 * k + 0.05 * math.sin(a)) * _knee(l2)) for a in (-0.6, 0.4, 1.4)], [0.008, 0.014, 0.008], blend=0.008))
+        r = l3 + 0.004
+        wr.add(FB.bands(kn, an, r + 0.008, l4 + 0.017, t0=0.16, t1=0.98, pitch=0.03, seed=seed + 7 + (s > 0)))
+        sk = an - kn
+        e = kn + sk * 0.3 + FB._v(s * (l3 + 0.02), -0.01, 0)
+        wr.add(PD.limb([tuple(e), tuple(e + FB._v(s * 0.014, -0.006, -0.04)), tuple(e + FB._v(s * 0.01, 0.004, -0.09))], [(0.012, 0.03, 0.02), (0.01, 0.034, 0.02), (0.008, 0.022, 0.012)], blend=0.003))
+        Ls = float(np.linalg.norm(sk))
+        lc.add(PD.group([FM.ring(Ls * t, (r + 0.008) * (1 - t) + (l4 + 0.017) * t + 0.01, (r + 0.008) * (1 - t) + (l4 + 0.017) * t + 0.01, 0.011, 0.009,
+                                 wave=lambda g, t=t, z=z: z * 0.03 * math.cos(math.radians(g))) for t in (0.42, 0.64, 0.84) for z in (1, -1)], **FM.seat(tuple(kn), Vector(sk))))
+        toe, up = feet[side]
+        up = FB.unit(up)
+        toe = FB.unit(toe - up * float(toe @ up))
+        R = Matrix((np.cross(-toe, up).tolist(), (-toe).tolist(), up.tolist())).transposed()
+        fo = dict(at=tuple(an), turn=tuple(math.degrees(a) for a in R.to_euler('XYZ')))
+        k = f['foot'][0] / 0.27
+        sh.add(PD.group([FM.tube([(-0.03, 0.05 * k, 0.056 * k), (0.012, 0.046 * k, 0.05 * k), (0.04, 0.051 * k, 0.055 * k)], 0.018),
+                         FM.ring(0.044, 0.052 * k, 0.056 * k, 0.02, 0.014, wave=lambda g: 0.006 * math.sin(math.radians(2 * g)), blend=0.003),
+                         PD.ball((0, 0.03 * k, -0.048), (0.076 * k, 0.09 * k, 0.076)),
+                         PD.limb([(0, 0.02 * k, -0.045), (0, -0.075 * k, -0.052), (s * 0.01, -0.15 * k, -0.062), (s * 0.012, -0.185 * k, -0.066)],
+                                 [(0.08 * k, 0.08, 0.08), (0.094 * k, 0.08, 0.07), (0.092 * k, 0.07, 0.05), (0.05 * k, 0.04, 0.034)], blend=0.012),
+                         PD.limb([(0, 0.045 * k, -0.083), (0, -0.06 * k, -0.083), (s * 0.01, -0.165 * k, -0.082)], [(0.084 * k, 0.06, 0.013), (0.1 * k, 0.08, 0.013), (0.086 * k, 0.07, 0.013)], blend=0.0015),
+                         PD.limb([(s * -0.036 * k, -0.07 * k, -0.045), (0, -0.09 * k, -0.018), (s * 0.04 * k, -0.075 * k, -0.045)], [0.01, 0.012, 0.01], blend=0.006),
+                         PD.limb([(s * -0.034 * k, -0.045 * k, -0.035), (0, -0.056 * k, -0.004), (s * 0.038 * k, -0.045 * k, -0.035)], [0.01, 0.013, 0.01], blend=0.006),
+                         PD.raise_(PD.limb([(-0.03 * k, -0.115 * k, -0.05), (0, -0.14 * k, -0.034), (0.034 * k, -0.115 * k, -0.05)], 0.007), by=-0.003, blend=0.004)], blend=0.008, **fo))
+        lc.add(PD.group([FM.ring(0.0, 0.055 * k, 0.06 * k, 0.016, 0.009), PD.ball((s * 0.056 * k, -0.014, 0.0), 0.016)], **fo))
+    parts += [br.mesh(breech, wear=0.009), wr.mesh(wrapm), sh.mesh(shoem)]
 
-    # the cowl: the hood worn low, a cape to the shoulders
-    ztop = 1.58 * hf
-    oy = float(fr.from_upper(np.array((0.0, 0.02, 1.53 * hf), np.float32))[1])
-    cape = GB.Drape(D, ztop, 1.37 * hf, [a * 5.0 for a in range(72)], 0.042, rows=10, oy=oy,
-                    collar=(0.1 * fr.head_scale + 0.012, 0.5), flare=0.03, folds=0.012, fold_n=9, ragged=0.01,
-                    seed=seed, closed=True, arms=False,
-                    hem=lambda a: 0.04 * hf * max(0.0, -math.sin(math.radians(a))) ** 1.5)
-    parts.append(cape.mesh('cowl_cape', cowl, thick=0.006))
-    z_bot = (Vector(H.inverted() @ Vector((0.0, oy + 0.02, ztop))).z) - 0.03
-    parts.append(GB.hood('hood', H, z_bot, cowl, seed=seed))
+    # ---------------------------------------------------------------- the shirt's sleeves, the bracer, the hands
+    st = S('shirt', 0.01, 0.003, '#8a7a58')
+    for side, s in (('l', 1.0), ('r', -1.0)):
+        so, el, wt = J['sh_' + side], J['el_' + side], J['wr_' + side]
+        st.add(FB.sleeve(so, el, a0 + 0.018, a1 + 0.02, seed=seed + 11 + (s > 0), wrinkles=8, depth=0.018, bulge=0.008, t0=-0.1),
+               PD.ball(tuple(el), 2 * a1 + 0.04, blend=0.012),
+               FB.sleeve(el, wt, a2 + 0.012, a3 + 0.012, seed=seed + 13 + (s > 0), wrinkles=7, depth=0.015, bulge=0.006, t0=0.0, t1=0.9, hem=True))
+    st.add(PD.limb([tuple(T(u, 0.006)[0]) for u in (1.0, 1.2, 1.4)], [(T(u, 0.006)[1], T(u, 0.006)[2], 0.05) for u in (1.0, 1.2, 1.4)]))
+    parts.append(st.mesh(shirt_m))
+    hands = S('hands', 0.004, 0.0024, '#a87f63')
+    for side in 'lr':
+        o, th = FB.fist_at(fr, side, hk)
+        hands.add(PD.group(FM.fist(hk * 1.02, thumb=th), blend=0.004, **o))
+    parts.append(hands.mesh(skin, wear=0.004))
+    el, wt = J['el_l'], J['wr_l']           # the bracer on the bow arm, laced underneath
+    Lf = float(np.linalg.norm(wt - el))
+    rr = lambda t: (a2 + 0.012) * (1 - t) + (a3 + 0.012) * t + 0.006
+    lc.add(PD.group([FM.tube([(Lf * t, rr(t), rr(t)) for t in (0.34, 0.6, 0.9)], 0.014)]
+                    + [FM.ring(Lf * t, rr(t) + 0.001, rr(t) + 0.001, 0.012, 0.01, blend=0.003) for t in (0.34, 0.9)]
+                    + [PD.limb([((i % 2 * 2 - 1) * 0.012, -rr(t) - 0.0075, Lf * t), (0, -rr(t) - 0.011, Lf * (t + 0.035)), (-(i % 2 * 2 - 1) * 0.012, -rr(t) - 0.0075, Lf * (t + 0.07))], 0.0055, blend=0.001) for i, t in enumerate((0.42, 0.49, 0.56, 0.63, 0.7, 0.77))]
+                    + [PD.raise_(FM.ring(Lf * t, rr(t) + 0.007, rr(t) + 0.007, 0.006, 0.006), by=-0.003, blend=0.003) for t in (0.4, 0.84)]
+                    + [PD.limb([(0, -rr(0.4) - 0.003, Lf * 0.38), (0, -rr(0.86) - 0.003, Lf * 0.86)], [0.018, 0.012], blend=0.008)], blend=0.003, **FM.seat(tuple(el), Vector(wt - el))))
 
-    # the quiver at the right hip, behind the thigh
-    B = D.on(160.0, 0.9 * hf, 0.07)[0] + Vector((-0.02, 0.1, -0.2))
-    T = D.on(170.0, 1.08 * hf, 0.08)[0] + Vector((0.0, 0.0, 0.1))
-    parts += GB.quiver('quiver', B, T, quiv, mt['raw'], grey, ochf, shaft, point, n=9, r_top=0.045, r_bot=0.034,
-                       seed=seed)
+    # ---------------------------------------------------------------- the jerkin: raw leather, laced, its skirts over the thighs
+    jk = S('jerkin', 0.008, 0.003, '#7a5a3a')
+    us = (0.93, 1.0, 1.07, 1.14, 1.2, 1.27, 1.34, 1.4, 1.46)
+    jk.add(PD.limb([tuple(T(u, 0.018)[0]) for u in us], [(T(u, 0.018)[1], T(u, 0.018)[2], 0.04) for u in us]))
+    if f['bust'] > 0.02:
+        jk.add(PD.ball(tuple(U(0.058, -0.098, 1.3)), (0.13, 0.115, 0.13), blend=0.03), PD.ball(tuple(U(-0.058, -0.098, 1.3)), (0.13, 0.115, 0.13), blend=0.03))
+    else:
+        jk.add(PD.ball(tuple(U(0.075, -0.11, 1.35)), (0.17, 0.08, 0.13), blend=0.03), PD.ball(tuple(U(-0.075, -0.11, 1.35)), (0.17, 0.08, 0.13), blend=0.03))
+    rj = np.random.default_rng(seed + 21)
+    body = FB.Flesh(0.02)
+    body.limb([tuple(T(u, 0.018)[0]) for u in us], [(T(u, 0.018)[1], T(u, 0.018)[2], 0.04) for u in us])
 
-    # the bow at half-draw, an arrow on the string
-    grip = Vector(fr.fist('l'))
-    hand = Vector(fr.fist('r'))
-    up = Vector(fr.bow_up)
-    nock = hand + (grip - hand).normalized() * 0.03
-    side = (nock - grip)
-    side = (side - up * side.dot(up)).normalized()
-    bp_, _, _ = GB.longbow('bow', grip, up, side, 1.25 * hf, bowwood, mt['raw'], horn, string, brace=0.13,
-                           recurve=0.045, draw=nock)
-    parts += bp_
-    rest = grip - side * 0.012 + up.cross(side).normalized() * 0.018
-    parts += GB.arrow('arrow', nock, (rest - nock).normalized(), grey, ochf, shaft, point, length=0.72)
+    def front(x, u, lift=0.0):
+        p = U(x, 0.0, u)
+        return tuple(np.asarray(body.cast(p, (0, -1, 0))) + np.array((0, -lift, 0), np.float32))
+    for side, s in (('l', 1.0), ('r', -1.0)):
+        jk.add(PD.limb([front(s * 0.018, u, 0.002) for u in (1.0, 1.1, 1.2, 1.3, 1.4)], (0.018, 0.016, 0.018), blend=0.004))       # the two edges that lace
+        seam = [tuple(body.on(U(s * 0.12, -0.08, u))[0]) for u in (1.02, 1.12, 1.22, 1.32, 1.42)]
+        jk.add(PD.limb(seam, 0.01, blend=0.004))
+        for k in range(12):                 # stitches along it
+            p, q_ = np.array(seam[k // 3]), np.array(seam[k // 3 + 1])
+            c = p + (q_ - p) * ((k % 3) + 0.5) / 3
+            jk.add(PD.limb([tuple(c + FB._v(s * -0.009, -0.004, 0.002)), tuple(c + FB._v(s * 0.007, 0.0, -0.002))], 0.006, blend=0.001))
+    lap = FB.Flesh(0.03)                    # the skirts: two tails let down from the belt over the lap, split before and behind
+    lap.limb([tuple(T(u, 0.016)[0]) for u in (0.86, 0.93, 1.0, 1.06)], [(T(u, 0.016)[1], T(u, 0.016)[2], 0.05) for u in (0.86, 0.93, 1.0, 1.06)])
+    for side in 'lr':
+        hp, kn, an = J['hp_' + side], J['kn_' + side], J['an_' + side]
+        lap.limb([hp, (hp + kn) / 2, kn], [2 * l0 + 0.022, l0 + l2 + 0.036, 2 * l2 + 0.038], blend=0.04)
+        lap.limb([kn, an], [2 * l2 + 0.04, 2 * l4 + 0.05], blend=0.02)
+    cw_, ww_, dw_ = T(1.035, 0.02)
+    for s, a0_, a1_, sd_ in ((1.0, -82.0, 84.0, 0), (-1.0, -98.0, -264.0, 1)):
+        an_ = np.radians(np.linspace(a0_, a1_, 27))
+        cs = np.stack((np.cos(an_), np.sin(an_), np.zeros(27)), 1).astype(np.float32)
+        st_ = np.asarray(cw_, np.float32) + cs * FB._v(ww_ / 2, dw_ / 2, 0)
+        toward = cs + FB._v(s * 0.25, -0.2, 0)
+        toward /= np.linalg.norm(toward, axis=1, keepdims=True)
+        ln = (0.262 + 0.045 * np.clip(-np.sin(an_), 0, 1) - 0.06 * np.clip(np.sin(an_), 0, 1)) * hf
+        sk, rows = FB.mantle(lap, st_, toward, ln, folds=4, depth=0.026, thick=0.012, lift=0.012, steps=11, out=0.6, swing=0.06, seed=seed + 71 + sd_, closed=False, tears=6, tear=0.42, rag=0.2, rim=0.0105, over=1.7, blend=0.009)
+        jk.add(PD.group(sk, blend=0.008))
+        for row, off in ((rows[-2], 0.4), (rows[-3], 0.15)):          # its border: a row of stitches along a sunk seam
+            q_ = [tuple(p) for p in lap.snap(row, 0.012)[0][1:-1:2]]
+            for p_, p2 in zip(q_, q_[1:]):
+                if off > 0.3:
+                    m_ = (np.array(p_) + np.array(p2)) / 2
+                    d_ = (np.array(p2) - np.array(p_)) * 0.3
+                    jk.add(PD.limb([tuple(m_ - d_), tuple(m_ + d_)], 0.0095, blend=0.002))
+    jk.add(PD.raise_(PD.limb([front(0, 1.0), front(0, 1.2), front(0, 1.42)], [(0.014, 0.05, 0.03)] * 3), by=-0.012, blend=0.006))
+    for x, u, x1, u1 in ((-0.13, 1.13, -0.03, 1.1), (0.14, 1.12, 0.03, 1.07), (-0.13, 1.06, -0.05, 1.05), (0.12, 1.2, 0.04, 1.16), (-0.12, 1.22, -0.04, 1.2)):      # creases where it bends
+        jk.add(PD.raise_(PD.limb([tuple(body.on(U(x, -0.06, u))[0]), front((x + x1) / 2, (u + u1) / 2), front(x1, u1)], [0.008, 0.012, 0.007]), by=-0.005, blend=0.008))
+    parts.append(jk.mesh(jerk, wear=0.008))
+    us_l = [1.06 + 0.052 * k for k in range(7)]
+    for k, u in enumerate(us_l[:-1]):       # its lacing
+        for s in (1.0, -1.0):
+            lc.add(PD.limb([front(s * 0.02, u, 0.011), front(0, u + 0.026, 0.017), front(-s * 0.02, u + 0.052, 0.011)], 0.0085))
+    lc.add(PD.limb([front(0.006, 1.06, 0.014), front(0.016, 1.02, 0.02), front(0.012, 0.965, 0.022)], [0.008, 0.008, 0.006]), PD.limb([front(-0.006, 1.06, 0.014), front(-0.02, 1.03, 0.02), front(-0.024, 0.99, 0.022)], [0.008, 0.008, 0.006]))
+
+    # ---------------------------------------------------------------- belt, pouches, a coil of leash rope
+    cb, wb, db = T(1.04, 0.026)
+    rx, ry = wb / 2, db / 2
+    o = dict(at=tuple(cb), turn=(fr.spine[0], 0.0, 0.0))
+    lc.add(PD.group([FM.ring(0, rx, ry, 0.046, 0.013), FM.ring(0.018, rx + 0.002, ry + 0.002, 0.005, 0.013, blend=0.001), FM.ring(-0.018, rx + 0.002, ry + 0.002, 0.005, 0.013, blend=0.001),
+                     PD.limb([(0.02, -ry - 0.01, 0), (0.07, -ry * 0.96 - 0.018, -0.012), (0.09, -ry * 0.93 - 0.02, -0.11)], [(0.036, 0.011, 0.036), (0.034, 0.011, 0.036), (0.028, 0.01, 0.026)], blend=0.002)], **o))
+    for ang, w_, h_ in ((-35.0, 0.082, 0.09), (-148.0, 0.074, 0.08)):
+        t = math.radians(ang)
+        lc.add(PD.group([FM.pouch(((rx + 0.03) * math.cos(t), (ry + 0.03) * math.sin(t), -0.03), ang + 90.0, w=w_, h=h_)], **o))
+    ib = S('iron', 0.001, 0.002, '#4b4642')
+    ib.add(PD.group([PD.group([PD.slab([(-0.032, -0.032), (0.032, -0.032), (0.032, 0.032), (-0.032, 0.032)], 0.013, on='xz', corner=0.01, round=0.006),
+                               PD.cut(PD.slab([(-0.019, -0.019), (0.019, -0.019), (0.019, 0.019), (-0.019, 0.019)], 0.05, on='xz', corner=0.004)),
+                               PD.limb([(-0.026, -0.006, 0), (0.026, -0.006, 0)], 0.008)], at=(-0.012, -ry - 0.009, 0.0))]
+                    + [PD.ball(((rx + 0.009) * math.cos(math.radians(a)), (ry + 0.009) * math.sin(math.radians(a)), 0.0), 0.0125) for a in (-10, -62, -118, -170, 170)], **o))
+    parts += [lc.mesh(raw), ib.mesh(iron)]
+    parts.append(cowl(fr, H, U, T, S, seed).mesh(cowl_m, wear=0.009))
 
     if head:
         hroot, _ = LK.build_head(look, tag=f'rider_{look["id"]}', hood=True)
@@ -204,12 +370,81 @@ def build(v, seed=7, turn=TURN, look=None, head=True):
     rider.location = (0.0, SEAT_Y * MOUNT + 0.02, seat_z)
     rider.parent = fig
 
-    # the saddle rag: a blanket over the hound's back under the rider, girthed
-    pad = K.sphere('saddle_rag', (0.0, SEAT_Y * MOUNT + 0.02, top - 0.15), 1.0, blanket,
-                   scale=(half + 0.035, 0.27, 0.175), seg=28, rings=16)
-    pad.parent = fig
-
     fig.scale = (FIG_SCALE,) * 3
     fig.location.y = 0.07       # (tiles) the pair stood a little back, so the hound's head and forepaws stay inside the canvas
     fig.rotation_euler.z = math.radians(turn)
     return fig
+
+
+def _knee(r):
+    return r / 0.052
+
+
+def cowl(fr, H, U, T, S, seed):
+    """The ochre cowl worn low: a hood close over the skull (face.HOOD_*: the head's hair is fitted to that room), its
+    peak over the brow, its lip rolled; and its cape, in heavy folds over the shoulders and the upper arms."""
+    rnd = np.random.default_rng(seed + 3)
+    hf, J, f = fr.hf, fr.joints, fr.f
+    cw = S('cowl', 0.01, 0.003, '#7a6134')
+    # the cape: rows of an oval from the neck out over the shoulders, then every fold on its own
+    dl = f['shoulder'] + f['deltoid']
+    rows = ((1.565, 0.088, 0.085), (1.53, 0.115, 0.105), (1.495, dl * 0.72, 0.128), (1.455, dl * 0.98, 0.148), (1.41, dl * 1.06, 0.162))
+    cape = FB.Flesh(0.012)
+    pts = [tuple(U(0.0, 0.012, u)) for u, _, _ in rows]
+    cape.limb(pts, [(2 * x, 2 * y, 0.03) for _, x, y in rows])
+    for side, s in (('l', 1.0), ('r', -1.0)):       # drawn over each upper arm as it is raised
+        so, el = J['sh_' + side], J['el_' + side]
+        cape.limb([tuple(so + FB._v(0, 0, 0.004)), tuple(so + (el - so) * 0.34)], [2 * f['deltoid'] + 0.066, 2 * f['arm'][0] + 0.068], blend=0.05)
+    n = 78                                  # one sheet of heavy cloth, let down from the neck over whatever is under it
+    an_ = np.linspace(-90.0, 270.0, n, endpoint=False)
+    cs = np.stack((np.cos(np.radians(an_)), np.sin(np.radians(an_)), np.zeros(n)), 1).astype(np.float32)
+    st_ = np.array([U(0.074 * c_, 0.012 + 0.074 * s_, 1.565) for c_, s_, _ in cs], np.float32)
+    lean = np.array(U(0, 0, 1.0)) - np.array(U(0, 0, 0.0))
+    for u in (1.1, 1.2, 1.3):               # and the body under it, for it to hang against
+        cape.ball(tuple(T(u, 0.02)[0]), (T(u, 0.02)[1], T(u, 0.02)[2], 0.16), blend=0.04)
+    front_ = np.clip(-cs[:, 1], 0, 1)
+    ln = (0.345 - 0.02 * front_ - 0.02 * np.abs(cs[:, 0])) * hf
+    sh, rows = FB.mantle(cape, st_, cs, ln, folds=11, depth=0.033, thick=0.013, lift=0.006, steps=12, out=0.45, swing=0.16, seed=seed + 3, tears=8, tear=0.4, rag=0.16, rim=0.0115, over=1.7, blend=0.009)
+    cw.add(PD.group(sh, blend=0.007))
+    for a_ in range(3, n, 9):               # a darn here and there, stitched across a tear's head
+        if rnd.random() < 0.45:
+            p_, q_ = rows[-3][a_], rows[-3][(a_ + 1) % n]
+            cw.add(PD.limb([tuple(p_ + (0, 0, 0.012)), tuple((p_ + q_) / 2 + FB.unit(p_ - np.array(U(0, 0.01, 1.4))) * 0.006), tuple(q_ - (0, 0, 0.012))], 0.007, blend=0.002))
+    # wool bunched round the neck under the hood
+    k = fr.head_scale
+    nk = np.array(H @ Vector((0.0, 0.02, -0.175)), np.float32)
+    cw.add(*FM.wrap(tuple(nk), 0.108 * k, 0.105 * k, 0.04, turns=2, rise=0.026, seed=seed + 1))
+    # the hood, in the head's own space
+    R = H.to_3x3().normalized()
+    ho = dict(at=tuple(H.translation), turn=tuple(math.degrees(a) for a in R.to_euler('XYZ')))
+    th = 0.0085
+
+    def shell(grow):
+        h = FB.Flesh(0.035)
+        h.ball([c * k for c in F.HOOD_C], [2 * (r + grow) * k for r in F.HOOD_R], turn=(F.HOOD_TILT, 0, 0))
+        a, b, r = F.HOOD_BEAK
+        h.limb([[c * k for c in a], [c * k for c in b]], [2 * (r + grow) * k] * 2, blend=0.018)
+        a, b, ra, rb = F.HOOD_PEAK
+        h.limb([[c * k for c in a], [c * k for c in b]], [2 * (ra + grow) * k, 2 * (rb + grow) * k], blend=0.035)
+        a, b, r = F.HOOD_NECK
+        h.limb([[c * k for c in a], [0, b[1] * k, -0.2 * k]], [2 * (r + grow) * k] * 2, blend=0.045)
+        return h
+    out, inn = shell(th), shell(0.0)
+    edge = ((0.0, 0.031), (0.022, 0.027), (0.044, 0.014), (0.064, -0.008), (0.076, -0.04), (0.08, -0.08), (0.076, -0.125), (0.066, -0.17))
+    hs = out.shapes()
+    top = np.array((0, 0.05 * k, 0.11 * k), np.float32)
+    for s in (1.0, -1.0):                   # folds from the crown down behind the face, and dragged round to the nape
+        for (y0, y1, y2, z2), w in (((-0.02, -0.03, -0.02, -0.12), 0.014), ((0.02, 0.03, 0.05, -0.14), 0.018), ((0.06, 0.09, 0.1, -0.13), 0.02)):
+            hs.append(PD.limb(out.path([(s * 0.03 * k, y0 * k, 0.115 * k), (s * 0.085 * k, y1 * k, 0.05 * k), (s * 0.1 * k, (y1 + y2) / 2 * k, -0.03 * k), (s * 0.1 * k, y2 * k, z2 * k)], 0.0), [w * 0.5, w * 0.9, w, w * 1.2], blend=0.014))
+        hs.append(PD.limb(out.path([(s * 0.05 * k, 0.12 * k, 0.04 * k), (s * 0.09 * k, 0.07 * k, -0.02 * k), (s * 0.1 * k, 0.0, -0.07 * k), (s * 0.085 * k, -0.05 * k, -0.1 * k)], 0.0), [0.01, 0.016, 0.018, 0.012], blend=0.014))
+    hs.append(PD.limb(out.path([(0, -0.09 * k, 0.09 * k), (0, -0.03 * k, 0.13 * k), (0, 0.05 * k, 0.12 * k), (0, 0.13 * k, 0.04 * k)], -0.001), 0.011, blend=0.007))     # the seam over the crown
+    hs += [PD.cut(PD.group(inn.shapes(), blend=0.03), blend=0.001),
+           PD.cut(PD.slab([(x * k, z * k) for x, z in edge] + [(0.06 * k, -0.24 * k), (-0.06 * k, -0.24 * k)] + [(-x * k, z * k) for x, z in reversed(edge[1:])], 0.26 * k, on='xz', corner=0.006, at=(0, -0.128 * k, 0)), blend=0.002)]
+    lip = []
+    for x, z in [(-x, z) for x, z in reversed(edge[1:])] + list(edge):
+        p = out.cast((x * k, 0.0, z * k), (0, -1, 0), 0.3)
+        lip.append((float(p[0]) * 1.0, float(p[1]) + 0.004, float(p[2])))
+    hs.append(PD.limb(lip, 0.0175, blend=0.003))
+    hs.append(PD.limb([(x * 1.09, y + 0.014, z + (0.012 if z > -0.02 else 0.0)) for x, y, z in lip], 0.006, blend=0.002))
+    cw.add(PD.group(hs, blend=0.008, **ho))
+    return cw

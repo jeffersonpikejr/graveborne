@@ -131,9 +131,12 @@ def render_settings(res=768, samples=96, view='Standard', exposure=0.0, look='No
 
 
 def render(path):
+    from . import b3d
     sc = bpy.context.scene
     sc.render.filepath = str(path)
-    bpy.ops.render.render(write_still=True)
+    b3d.use_gpu()
+    with b3d.gpu_slot():
+        bpy.ops.render.render(write_still=True)
 
 
 LOOKS = {

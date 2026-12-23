@@ -1,0 +1,9 @@
+partdown 2
+part "town 3 barn bed" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-249.65, 261.46], [0, 610.97], [249.65, 261.46], [234.73, 258.26], [0, 582], [-234.73, 258.26]], corner: 2.64), 630, on: yz, round: 6.6)
+  ], blend: 3, detail: 6)
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "chest dark" {
+  material "PLA"
+  color "#0d0b09"
+  made by print
+  body = sculpt([
+    slab(polygon([[-400, -240], [400, -240], [400, 240], [-400, 240]]), 430, on: xy, at: [0, 0, 235]),
+    limb([[-400, 0, 432], [400, 0, 432]], d: [[20, 470, 340], [20, 470, 340]])
+  ], blend: 3, detail: 7)
+}

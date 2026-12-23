@@ -1,0 +1,11 @@
+partdown 2
+part "ruin 2 e core" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[16, -41], [137.96, -41], [137.96, 41], [16, 41]]), 55.95, on: xy, at: [0, 0, 27.97]),
+    slab(polygon([[133.96, -41], [224, -41], [224, 41], [133.96, 41]]), 55.95, on: xy, at: [0, 0, 27.97]),
+    slab(polygon([[16, -41], [90.35, -41], [90.35, 41], [16, 41]]), 72.25, on: xy, at: [0, 0, 86.07])
+  ], blend: 0, detail: 6)
+}

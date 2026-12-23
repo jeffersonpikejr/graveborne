@@ -1,0 +1,13 @@
+partdown 2
+part "skull dark" {
+  material "PLA"
+  color "#0b0908"
+  made by print
+  body = sculpt([
+    group([
+    ball([28, -66, 77], d: [37, 40, 33], pair: true),
+    ball([0, -75, 58], d: [20, 22, 26]),
+    ball([-33, 2, 143], d: [36, 34, 20])
+  ], blend: 1)
+  ], blend: 3, detail: 4)
+}

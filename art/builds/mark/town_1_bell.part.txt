@@ -1,0 +1,10 @@
+partdown 2
+part "town 1 bell" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    limb([[-262, 0, 930], [-262, 0, 880], [-262, 0, 840], [-262, 0, 825]], d: [20, 40, 50, [66, 66, 14]]),
+    ball([-262, 0, 814], d: 18)
+  ], blend: 3, detail: 3)
+}

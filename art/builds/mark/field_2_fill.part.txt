@@ -1,0 +1,10 @@
+partdown 2
+part "field 2 fill" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    limb([[140, 120, 0], [140, 120, 170], [140, 120, 310]], d: [[420, 420, 50], [300, 300, 50], [80, 80, 50]]),
+    raise(ball([140, 120, 0], d: 2000), by: 12, rough: 50, blend: 20)
+  ], blend: 3, detail: 6)
+}

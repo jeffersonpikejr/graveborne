@@ -1,0 +1,11 @@
+partdown 2
+part "karsk dark" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-450, 280], [-390, 280], [-390, 450], [-450, 450]]), 20, on: xz, at: [0, -188, 0]),
+    slab(polygon([[390, 280], [450, 280], [450, 450], [390, 450]]), 20, on: xz, at: [0, -188, 0]),
+    slab(polygon([[-200, 0], [200, 0], [200, 430], [-200, 430]]), 20, on: xz, at: [0, -40, 0])
+  ], blend: 3, detail: 5)
+}

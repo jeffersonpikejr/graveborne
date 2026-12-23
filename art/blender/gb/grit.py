@@ -48,6 +48,12 @@ class _G:
         ao.inputs['Distance'].default_value = ao_dist
         self.cavity = _maprange(self.nt, ao.outputs['AO'], 0.35, 1.0, 1.0, 0.0)      # 1 deep in a recess
         self.edge = _maprange(self.nt, self.geo.outputs['Pointiness'], 0.515, 0.585)   # 1 on a convex edge
+        rel = self.N.new('ShaderNodeAttribute')             # a 3D Builds part measures its own relief (b3d._relief):
+        rel.attribute_name = 'relief'                       # its mesh is too fine for Cycles' pointiness to see an edge
+        rf = rel.outputs['Fac']
+        self.edge = _math(self.nt, 'MAXIMUM', self.edge, _maprange(self.nt, rf, 0.525, 0.56))
+        hollow = _math(self.nt, 'MULTIPLY', _maprange(self.nt, rf, 0.485, 0.43, 0.0, 0.9), _math(self.nt, 'GREATER_THAN', rf, 0.005))
+        self.cavity = _math(self.nt, 'MAXIMUM', self.cavity, hollow)
         sep = self.N.new('ShaderNodeSeparateXYZ')
         self.L.new(self.geo.outputs['Position'], sep.inputs[0])
         self.wz = sep.outputs['Z']                                                      # world height (tiles)

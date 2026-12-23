@@ -1,0 +1,11 @@
+partdown 2
+part "karsk gate core" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    slab(polygon([[-235, -65], [235, -65], [235, 120], [-235, 120]]), 220, on: xy, at: [0, 0, 520]),
+    slab(polygon([[-235, -110], [-154, -110], [-154, 120], [-235, 120]]), 600, on: xy, at: [0, 0, 300]),
+    slab(polygon([[154, -110], [235, -110], [235, 120], [154, 120]]), 600, on: xy, at: [0, 0, 300])
+  ], blend: 3, detail: 6)
+}

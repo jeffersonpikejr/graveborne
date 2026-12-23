@@ -1,0 +1,14 @@
+partdown 2
+part "bones dark" {
+  material "PLA"
+  color "#0b0908"
+  made by print
+  body = sculpt([
+    group([
+    group([
+    ball([28, -66, 77], d: [37, 40, 33], pair: true),
+    ball([0, -75, 58], d: [20, 22, 26])
+  ], blend: 1)
+  ], at: [420, 300, 0], turn: [-30.00 deg, 7.00 deg, -34.38 deg])
+  ], blend: 3, detail: 4)
+}

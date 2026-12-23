@@ -1,0 +1,10 @@
+partdown 2
+part "void" {
+  material "PLA"
+  color "#0b090c"
+  made by print
+  body = sculpt([
+    ball([0, 16, 10], d: [166, 200, 200]),
+    limb([[0, 30, -45], [0, 30, -280]], d: 150, blend: 20)
+  ], blend: 6, detail: 4)
+}

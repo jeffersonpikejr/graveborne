@@ -159,7 +159,7 @@ check('modal queue: marching into an event fight is not interrupted by a queued 
 
 // ---- v0.71: the rendered company ----
 // 20. every soldier of a sprited class is drawn as her kit's body under her own head; every image actually loads;
-//     the Classic setting puts the hand-drawn figures back; the Shade (no sprites yet) falls back on her own
+//     the Classic setting puts the hand-drawn figures back; and a class whose sprites are missing falls back on its own drawing
 await fresh('sprites');
 const sp = await page.evaluate(async () => { const R = S.roster; R[1].level = 5; R[2].weapon = 'spear'; R.push(makeSoldier('shade'));
   const con = { id: nid(), type: 'patrol', regionId: 1, pay: 10, danger: 1, obj: 'slay', layout: 'fields', expires: 99, q: S.caravan.q, r: S.caravan.r };
@@ -168,10 +168,27 @@ const sp = await page.evaluate(async () => { const R = S.roster; R[1].level = 5;
   await Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   const shade = B.units.find(u => u.kind === 'pc' && soldierById(u.ref) && soldierById(u.ref).cls === 'shade');
   const out = { sprited: document.querySelectorAll('#grid .unit.pc.sprited').length, broken: imgs.filter(i => !i.naturalWidth).length, imgs: imgs.length,
-    shadeSvg: !!document.querySelector(`#grid .unit[data-uid="${shade.uid}"] svg`), vet: imgs.some(i => /_veteran_/.test(i.src)), spear: imgs.some(i => /_spear/.test(i.src)) };
+    vet: imgs.some(i => /_veteran_/.test(i.src)), spear: imgs.some(i => /_spear/.test(i.src)) };
+  const H = SPR_MAN.heads.shade, W = SPR_MAN.whole; delete SPR_MAN.heads.shade; SPR_MAN.whole = W.filter(k => !k.startsWith('shade_')); render();
+  out.missing = document.querySelectorAll('#grid .unit.pc.sprited').length; out.missingSvg = !!document.querySelector(`#grid .unit[data-uid="${shade.uid}"] svg`);
+  SPR_MAN.heads.shade = H; SPR_MAN.whole = W;
   PREFS.sprites = false; render(); out.classic = document.querySelectorAll('#grid .unit.sprited').length; PREFS.sprites = true; S.battle = null; clearStashedBattle(); return out; });
-check('sprites: four sprited classes drawn body+head, all images load, Classic and the Shade fall back to SVG',
-  sp.sprited === 4 && sp.imgs === 8 && sp.broken === 0 && sp.shadeSvg && sp.vet && sp.spear && sp.classic === 0, sp);
+check('sprites: all five classes drawn body+head, all images load, Classic and a class with no sprites fall back to SVG',
+  sp.sprited === 5 && sp.imgs === 10 && sp.broken === 0 && sp.missing === 4 && sp.missingSvg && sp.vet && sp.spear && sp.classic === 0, sp);
+
+// 20b. v0.76 — the march's towns and landmarks, the story cards and the palace are rendered too, each with its Classic
+//      drawing behind it; in the palace whoever stands nearer is drawn over whoever stands behind
+await fresh('places');
+const pl = await page.evaluate(() => { const out = {}, n = (h, re) => (h.match(re) || []).length;
+  const map = hexSvg(); out.towns = n(map, /mark_town_/g); out.gate = n(map, /mark_karsk_/g); out.marks = n(map, /mark_(ruin|shrine|barrow|battlefield|watchtower)_/g);
+  out.maren = /npc_maren_f/.test(npcPortrait('maren', makeFace(), 72)); out.card = /spr-card pt/.test(unitCard(S.roster[0]));
+  activeModal = null; modalQ.length = 0; startSneak(); SNK.live = false; const p = SNK.pillars[0]; SNK.player.x = p.x; const kids = () => [...document.getElementById('snkFigs').children];
+  const over = () => kids().findIndex(k => k.id === 'snkPi0') > kids().findIndex(k => +k.dataset.y === p.y);
+  SNK.player.y = p.y - 8; snkPaint(); out.behind = !over(); SNK.player.y = p.y + 8; snkPaint(); out.before = over();
+  PREFS.sprites = false; out.classic = n(hexSvg(), /mark_/g) + n(renderSneak(), /<image/g) + n(npcPortrait('maren', makeFace(), 72), /spr-card/g) + n(unitCard(S.roster[0]), /spr-card/g);
+  PREFS.sprites = true; SNK = null; render(); return out; });
+check('places: towns, landmarks, story and battle cards and the palace are rendered; the palace is drawn back to front; Classic draws none of it',
+  pl.towns >= 2 && pl.gate === 1 && pl.marks >= 1 && pl.maren && pl.card && pl.behind && pl.before && pl.classic === 0, pl);
 
 // 21. v0.72 — the rest of the field is rendered: every file the manifest names exists; a foe with sprites is drawn from its
 //     own pool (its tier's looks by the tag in its name, the ♛ from the captain's); every tile lies on painted ground and

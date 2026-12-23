@@ -4,7 +4,7 @@
 
 Dark-fantasy mercenary squad tactics. **You will fight everyone you fail to protect**: soldiers whose bodies you abandon, sell, or bury in doomed ground come back as revenants carrying their exact builds and unfinished stories.
 
-Single-file game — no build, no backend, no audio or image files; saves to your device's localStorage. Play at the link above, or run locally: open `index.html` (or `python3 -m http.server 8931 --directory .` → localhost:8931). Design docs live in the Obsidian vault: `1 - Projects ☑️/Graveborne/` (roadmap v2 is the source of truth).
+One page and a folder of sprites (`assets/`) — no build, no backend, no audio files; saves to your device's localStorage. Play at the link above, or run locally: open `index.html` (or `python3 -m http.server 8931 --directory .` → localhost:8931). Design docs live in the Obsidian vault: `1 - Projects ☑️/Graveborne/` (roadmap v2 is the source of truth).
 
 ## How to play
 - **Title screen**: continue, or raise a new banner — pick an **origin** (who founded the company), a **difficulty**, and optionally a **seed** (same seed, same realm, same omen, same rolls).
@@ -13,6 +13,41 @@ Single-file game — no build, no backend, no audio or image files; saves to you
 - **Keys on the march**: `WASD`/arrows move the map · `+`/`−` zoom · `C` centre on the caravan · `H` panels · `Esc` close what is open.
 - **Keys in battle**: `Tab`/`Space` next soldier · `1`–`9` abilities · `B` brace · `U` undo a step · `E`/`Enter` end turn · `WASD`/arrows pan · `+`/`−` zoom · `M` whole field · `C` centre · `V` inspect · `L` log · `R` retreat · `Esc` cancel · `?` help.
 - **Rites**: bury (12c, safe unless the ground is taken), burn (free, permanent, the company watches — resolve cost), or sell to the Conclave (+30c; she *will* be back, improved, and everyone knows what you did).
+
+## v0.76 (2026-12-22) — Everyone, Remade
+Every figure, creature, prop and piece of ground in the game is a new model. The September-to-November art was built
+from Blender primitives; this version models each piece in Claude 3D Builds and renders it with the same camera, light
+and battle-worn materials, so it drops into the same field.
+
+- **The company.** Fighter, Ranger, Cleric and Ash Acolyte in all their kits, commanders, veterans and revenants, with
+  hands that have fingers, boots with soles, plate in overlapping lames and cloth that folds and tears. All 48 faces
+  were remodelled from the same genes, living and risen, so every soldier in a saved campaign keeps the face she had.
+- **Every enemy.** All fourteen foes and their tier and captain looks, and the villagers. The hound, the hound-rider
+  and the troll, the roughest pieces of v0.72, are new animals.
+- **The Shade, at last.** The Underkingdom Shade was the one class still drawn flat. She has a model now, with every kit
+  and rank the others have and the same 48 faces. She carries the Acolyte's shortsword or spear, the weapons she fights
+  with, in place of the twin daggers she was drawn with.
+- **Maren has a face.** The princess on the story cards is a modelled figure, and the cards that show your Commander
+  and a revenant's sworn swords show the soldiers themselves. The unit card in battle frames the face now; it used to
+  cut the head off.
+- **The field and the march.** Trees, rocks, walls, columns, wreckage, the wagon and the fallen; every ground sheet,
+  the ragged edges between them, and the march's painted country. The grass, brambles, puddles, bloodstains and dead
+  fires that were still flat drawings are models too.
+- **Places on the map.** Towns, Karsk Gate, ruins, shrines, barrows, old battlefields and watchtowers are miniatures
+  standing on their hexes, not line drawings.
+- **The palace by night.** The break-in at Karsk Gate is played with the game's own guards, columns and flagstones. The
+  rules, the paths and the light cones are the same.
+- **Weapons are the ones you know.** Each weapon is the picture it already was, lifted off the old sprite and laid into
+  the new hand. The paper grain on the panels is unchanged too.
+
+**Settings → Art → Classic** still puts the drawn figures and the flat ground back.
+
+**Known rough edges.** Villagers share an outline at the smallest zoom, and hooded women are hard to tell apart there.
+Several foes still have no tier or leader look and draw their base one.
+
+**Under the hood.** No rule and no save changed (shape stays 71). The models are text files in `art/builds` and the kept
+weapon pictures are in `art/weapons`; `art/README.md` has the pipeline. The regression suite's sprite check covers all
+five classes, and a new one covers the map's places, the cards and the palace (30 checks).
 
 ## v0.75 (2026-11-14) — Two Weeks' Warning
 - **The Blight runs 30% slower.** Every week's advance, a horde's surge included, lands at 70% of what it was. The

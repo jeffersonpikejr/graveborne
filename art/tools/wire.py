@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Wire approved (or in-review) sprites into the game.
 
-    python3 art/tools/wire.py fighter ranger cleric acolyte foe prop terr deco ground   # what the game ships today
+    python3 art/tools/wire.py fighter ranger cleric acolyte shade foe npc prop terr deco mark ground map ui   # what the game ships today
     python3 art/tools/wire.py --check                           # verify index.html's manifest matches assets/sprites exactly
 
 Each name is a file prefix (the part before the first underscore): a company class (its whole sprites, body layers and
-head layers), or a group: foe (foe_<key>...), prop, terr, deco, ground (the painted ground sheets and edge masks).
+head layers), or a group: foe (foe_<key>...), npc (story characters), prop, terr, deco, mark (the map's towns and
+landmarks), ground (the painted ground sheets and edge masks), map, ui.
 Copies them from art/sprites to assets/sprites (the only sprite folder the page reads), then regenerates the SPR_MAN
 block in index.html from what is actually on disk, so the game never asks for a file that is not there. Anything not
 named, or not rendered yet, keeps its hand-drawn SVG. Needs no Blender.

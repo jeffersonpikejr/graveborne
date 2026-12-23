@@ -622,6 +622,20 @@ def gore(name='blood_pool', color='#3a0806', seed=41):
     return m
 
 
+def water(name='still_water', color='#0f1518', seed=42):
+    """Still water on the ground: near-black, clear of ripples, taking the sky."""
+    hit, key = _key('t_water', name)
+    if hit:
+        return hit
+    g = _G(name, seed)
+    n = g.noise(5.0, detail=3.0, w=1.0)
+    col = _mix(g.nt, 'MIX', g.col(color, 'cloth'), g.col('#1d2524', 'cloth'), _maprange(g.nt, n, 0.35, 0.7))
+    g.bsdf.inputs['Specular IOR Level'].default_value = 0.6
+    m = g.finish(col, _maprange(g.nt, n, 0.3, 0.7, 0.08, 0.2), 0.0)
+    _CACHE[key] = m
+    return m
+
+
 def earth(name='earth', color='#2f271c', seed=43, moss=0.0):
     """Packed dirt and mortar-dust (a wall's core, the foot of a stump)."""
     hit, key = _key('t_earth', name)

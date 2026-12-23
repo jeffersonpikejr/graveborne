@@ -1,0 +1,11 @@
+partdown 2
+part "ember lick" {
+  material "PLA"
+  color "#b77ef7"
+  made by print
+  body = sculpt([
+    limb([[0, 0, -6], [4, 0, 12], [-3, 2, 32], [3, 0, 52]], d: [24, 23, 12, 3]),
+    limb([[-8, 0, 0], [-13, 0, 16], [-9, 0, 32]], d: [13, 9, 3], blend: 4),
+    limb([[9, 0, 0], [14, 0, 12], [11, 0, 26]], d: [12, 8, 3], blend: 4)
+  ], blend: 2, detail: 1.2)
+}

@@ -5,14 +5,24 @@ copied to `assets/` when they are wired into `index.html`. The review order and 
 [`ASSETS.md`](ASSETS.md).
 
 Every asset is **built by a Python script**, not sculpted by hand: proportions, pose, kit and palette are numbers
-in `blender/assets/<name>.py`, so any render can be reproduced, and a change (a darker surcoat, a longer blade)
+in `blender/assets/<name>.py`, so any render can be reproduced, and a change (a darker surcoat, a deeper hood)
 is a one-line edit followed by a re-render.
+
+Since v0.76 the shapes themselves are **modelled in Claude 3D Builds**: a script writes each part as a text file under
+`builds/`, 3D Builds turns it into a mesh, and Blender only dresses, lights and renders it. Read
+[`builds/README.md`](builds/README.md) before changing or adding a model.
+
+**Weapons are not modelled.** Each one is the flat picture it was before v0.76, kept in `weapons/` and laid into the new
+hand by `tools/post.py ship`. `tools/weapon_layer.py` lifted them off the old sprites.
 
 ## Setup (once)
 
 Blender runs headless as the `bpy` Python module (Blender 4.5 LTS; needs Python 3.11):
 
     python3.11 -m venv .bvenv && .bvenv/bin/pip install "bpy==4.5.*" pillow
+
+The models also need the 3D Builds command: put its path in `art/builds/.cad` (git-ignored) or in the `CAD` variable.
+It is needed whenever a part has to be built, so always in a fresh clone; if the path goes stale, set it again.
 
 ## Render → review → ship
 
@@ -33,8 +43,8 @@ Blender runs headless as the `bpy` Python module (Blender 4.5 LTS; needs Python 
 phone (like `test/`, it needs `playwright` resolvable from Node, or `PW_MODULE=/path/to/playwright/index.mjs`).
 `index.html` is not modified until an asset is approved.
 
-    .bvenv/bin/python art/tools/ground.py                     # paint the ground sheets, edge masks, map sheets and UI grain (no Blender)
-    python3 art/tools/wire.py fighter ranger cleric acolyte foe prop terr deco ground map ui   # ship: copy those to assets/sprites, rewrite the manifest
+    .bvenv/bin/python art/tools/ground.py                     # the ground sheets, edge masks, map sheets and UI grain -> art/renders/ground (copy the .webp to art/sprites)
+    python3 art/tools/wire.py fighter ranger cleric acolyte shade foe npc prop terr deco mark ground map ui   # ship: copy those to assets/sprites, rewrite the manifest
     python3 art/tools/wire.py --check                         # the page's manifest matches assets/sprites exactly
 
 `wire.py` is the last step: it copies the named classes from `art/sprites` to `assets/sprites` (the only sprite folder
@@ -152,12 +162,21 @@ painted-miniature materials.)
                             recurved), arrows, a quiver, a boar spear, a knife, a chapel lantern, a cord, a
                             ribbon, a girdle book, a skirt of leather strips, the Acolyte's ashfire, a broken
                             manacle, a trophy standard
+    blender/gb/pd.py        writes a part file (Partdown): balls, limbs, slabs, groups, cuts
+    blender/gb/b3d.py       builds a part file in 3D Builds and loads the mesh; an unchanged part is not rebuilt
+    blender/gb/forms*.py    shared forms: rings, tubes, lames, hands, cloth, wraps, straps, beasts, villagers
+    blender/gb/heads3d.py   a look's head, hair, beard, hood or helm as parts
+    blender/ground3d.py     the ground and map sheets' relief
     blender/assets/*.py     one script per asset: build(variant) + VARIANTS
     blender/render.py       CLI renderer (--looks: body and head layers)
     blender/review_heads.py head review sheets: views, hairstyles, the look pool
     blender/review_bodies.py body review sheets: bare bodies with head counts, the kit on them, silhouettes
     tools/post.py           review sheets at real display sizes; WebP export
+    tools/preview.py        old beside new, large and at game size
+    tools/weapon_layer.py   lifts the kept weapon pictures off the old sprites
     tools/ingame.mjs        before/after screenshots inside the running game
+    builds/                 the models' part files, one folder per family
+    weapons/                the kept weapon pictures and their shadows
     renders/                master renders (768px PNG, 1.5 tiles square) — gitignored, reproducible
     sprites/                shippable 384px WebP, named <class>[_<weapon>][_commander|_veteran][_revenant]_<m|f>.webp
                             (a weapon's own kit, e.g. ranger_spear_*, else the class's: the Ranger's bow), and

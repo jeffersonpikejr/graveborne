@@ -1,0 +1,9 @@
+partdown 2
+part "eyeball" {
+  material "PLA"
+  color "#d8d2c4"
+  made by print
+  body = sculpt([
+    ball([0, 0, 0], d: 25)
+  ], blend: 1.4, detail: 0.7)
+}

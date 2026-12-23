@@ -1,0 +1,13 @@
+partdown 2
+part "field 1 b pole" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    limb([[0, 0, -20], [6, 0, 450], [0, 0, 920]], d: [33, 30, 27.6]),
+    ball([0, 0, 935], d: 57, blend: 4),
+    limb([[-210, -26, 830], [0, -28, 835], [210, -26, 825]], d: 24),
+    ball([-210, -26, 827], d: 34),
+    ball([210, -26, 827], d: 34)
+  ], blend: 2, detail: 3.6)
+}

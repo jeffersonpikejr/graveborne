@@ -130,17 +130,30 @@ What was built against this plan, and where it falls short of it:
 - **March map (33, 34)**: painted sheets under the hexes (the battlefield's earths seen from higher), the battle's
   trees and rocks as hex glyphs, and the tokens as miniatures of the battle sprites. The Karsk column borrows the
   Shieldman (a deserter, his mark scraped off) until the Crown's own are drawn with the mark whole.
-- **Not done:** the Shade (5), objective ground (25), elevation restyle (31), settlements and features (35–37),
+- **Not done then:** the Shade (5), objective ground (25), elevation restyle (31), settlements and features (35–37),
   portrait busts (38: cards now crop each soldier's battle sprite instead), a 9-slice UI kit (40: the chrome is CSS).
+
+**v0.76:** everything on the lists below was rebuilt (2026-12-22, at the owner's call to redo all the graphics): every
+figure, creature, prop, terrain piece and ground sheet is modelled in Claude 3D Builds and rendered through the same rig
+and materials. The owner chose to keep the weapons as they were, so each is the old picture laid over the new figure
+(`art/weapons`), and `ui_grain` is unchanged. Names, sizes and the anchor are the same. The same release drew what had
+never been made: the Shade (5; her weapons are the Acolyte's pictures, since she stands as the Acolyte does), Princess
+Maren for the story cards (`npc_maren_f`), the map's towns and landmarks (35, 36: `mark_*`), the last five kinds of
+scatter (32), and the palace break-in, which borrows the battlefield's sprites. **All of it is 🔍**, to be reviewed in
+the game. The entries below still describe what each piece is meant to be; where they name a shared Blender piece,
+`art/builds/README.md` says how it is made now. Still open: objective ground (25), the elevation restyle (31), the
+crossings' markers (37), portrait busts (38), enemy inspector portraits (39), the UI kit (40), spell FX (41), tier and
+leader looks for the foes that lack them, villagers that share an outline at the smallest zoom, and per-weapon Fighter
+kits.
 
 ### Wave 1 — The Company (style anchor + every unit you control)
 | # | Asset | Variants | Score | Status |
 |---|---|---|---|---|
-| 1 | **Fighter — the Line-Breaker**: half-plate over maille, bone-white scraped shield with an iron cross, broadsword held low, bareheaded, the head carved from one skull (rev. 6) | base · Commander · Veteran, each living + Revenant, male + female; plus portraits | 3×2×3 = 18 | ✅ 🎮 |
+| 1 | **Fighter — the Line-Breaker**: half-plate over maille, bone-white scraped shield with an iron cross, broadsword held low, bareheaded, the head carved from one skull (rev. 6) | base · Commander · Veteran, each living + Revenant, male + female; plus portraits | 3×2×3 = 18 | 🔍 🎮 (approved before v0.76) |
 | 2 | **Ranger — the Harrier**: hood pulled back over a capelet, a rain-dark cloak, quilted jack and laced jerkin laid on the body, a yew longbow held upright, a back quiver (or a boar spear) | same matrix, × bow / spear | 3×2×3 = 18 | 🔍 🎮 |
 | 3 | **Cleric — the Chirurgeon**: a mail hauberk under a belted bone-white surcoat with an oxblood cross, the coif pushed back into a collar, a flanged mace held low, a chapel lantern | same matrix, × mace / spear / shortsword | 3×2×3 = 18 | 🔍 🎮 |
 | 4 | **Ash Acolyte — the Grafted**: leather armour of their own (a boiled-leather cuirass scorched ash-black over a banded fauld, a skirt of hardened strips over the company's oxblood, a high standing collar, the hood pulled back, a leather spaulder on the sword arm); the left arm bare and Blight-grafted (ash-grey flesh split by violet veins, a strap harness, a broken Conclave manacle), the ashfire floating over the open palm, a shortsword held low | same matrix, × shortsword / spear | 3×2×3 = 18 | 🔍 🎮 |
-| 5 | Underkingdom Shade — black leathers, twin daggers (rare Cinderling recruit) | same matrix | 2×2×2 = 8 | ⏳ |
+| 5 | Underkingdom Shade — close black hood, black leathers, a half-cloak off one shoulder (rare Cinderling recruit) | same matrix, × shortsword / spear | 2×2×2 = 8 | 🔍 🎮 |
 
 ### Wave 2 — The Enemy (one style for the whole board; fill the three missing designs)
 Ordered by how often each appears across contract pools and pod doctrines, with missing art weighted up. The
@@ -189,8 +202,8 @@ regroups them into a build order.
 |---|---|---|---|---|
 | 33 | Hex terrain: plains, forest, hills, marsh, mountain + blight | fogged/rumoured provinces reuse them desaturated | 2×2×3 = 12 | 🔍 🎮 |
 | 34 | Map tokens: caravan, Karsk column, horde, revenant, brigands, hunters | emoji today (⛺ ♞ ☠ ⚰ ⚑ ⚚) | 2×2×2 = 8 | 🔍 🎮 |
-| 35 | Settlements & Karsk Gate | | 2×2×1 = 4 | ⏳ |
-| 36 | Features: ruin, shrine, barrow, battlefield, watchtower | | 2×1×1 = 2 | ⏳ |
+| 35 | Settlements & Karsk Gate | `mark_town_1..3`, `mark_karsk_1` | 2×2×1 = 4 | 🔍 🎮 |
+| 36 | Features: ruin, shrine, barrow, battlefield, watchtower | `mark_<feature>_<n>` | 2×1×1 = 2 | 🔍 🎮 |
 | 37 | Chokepoint markers (8 crossings) | | 2×1×1 = 2 | ⏳ |
 
 ### Wave 6 — Faces
@@ -204,7 +217,7 @@ regroups them into a build order.
 |---|---|---|---|---|
 | 40 | UI kit: panel frames, banner emblem, button plates (9-slice) | | 2×1×1 = 2 | ⏳ |
 | 41 | Spell FX flipbooks | CSS/SVG may stay the better tool here | 1×1×1 = 1 | ⏳ |
-| 42 | Palace stealth tileset | | 1×1×1 = 1 | ⏳ |
+| 42 | Palace stealth tileset | borrows the battlefield's sprites | 1×1×1 = 1 | 🔍 🎮 |
 
 ## The enemy plan (Wave 2)
 
@@ -241,7 +254,7 @@ foes. Each foe still gets one signature of its own.
 |---|---|---|
 | **Corpse material mode** (`mat.set_mode(corpse=True)`): rot-green, mottled skin, bone showing through, violet cracks in the flesh alone; the rest sinks to grave-earth and black iron. No violet back-light: that marks the company's risen, and a foe's side is its ring | Husk, Graveguard, Troll, hound | M |
 | **Headgear and masks** (`armor.py`): kettle hat, nasal helm, sallet, great helm with a violet slit, face-wrap, bone mask. Covered faces read as enemies and save the face budget | every human foe, the Graveguard | M |
-| **Weapons**: halberd, pike, greataxe, hunting bow, round shield, a Karsk heater (the axe, mace, spear, broadsword and longbow exist) | eight foes | S |
+| **Shields**: round shield, a Karsk heater (weapons are not modelled: since v0.76 each is its kept picture in `art/weapons`) | the foes that carry them | S |
 | **Poses** (`body.py`, beyond `reach`): a spine and knee bend for a hunched shamble, a crouch, an archer's half-draw, a shield set, a levelled pike, a casting stance, a seat for the rider | every humanoid foe | M |
 | **Enemy look pool** (`looks.py`): its own seeded pool, so a foe never wears a soldier's face | the brigands, the Deserter | S |
 | **Quadruped rig**: body.py's construction for a hound: a deep chest, digitigrade legs, a muzzle, the tail | Blight-hound, the Hound-Rider's mount (×1.4) | L |

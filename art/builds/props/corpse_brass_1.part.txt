@@ -1,0 +1,13 @@
+partdown 2
+part "corpse brass 1" {
+  material "PLA"
+  color "#6b5426"
+  made by print
+  body = sculpt([
+    group([
+    slab(polygon([[-28, -32], [28, -32], [28, 32], [-28, 32]], corner: 8), 10, on: xy, round: 4),
+    cut(slab(polygon([[-16, -20], [16, -20], [16, 20], [-16, 20]], corner: 4), 50, on: xy)),
+    limb([[-24, 0, 4], [26, 0, 4]], d: 7)
+  ], at: [76.67, 138.88, 215.83], turn: [0.00 deg, 9.00 deg, 4.00 deg])
+  ], blend: 1, detail: 1.8)
+}

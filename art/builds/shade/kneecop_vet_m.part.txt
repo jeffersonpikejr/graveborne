@@ -1,0 +1,17 @@
+partdown 2
+part "kneecop vet m" {
+  material "PLA"
+  color "#46474a"
+  made by print
+  body = sculpt([
+    group([
+    ball([0, -12, 0], d: [140, 152, 118]),
+    cut(slab(polygon([[-300, 10], [300, 10], [300, 400], [-300, 400]]), 600, on: xy)),
+    limb([[-67, -4, 12], [-46.8, -48.1, 47], [0, -71, 57], [46.8, -48.1, 47], [67, -4, 12]], d: 10.5, blend: 2),
+    limb([[-67, -4, -12], [-46.8, -48.1, -47], [0, -71, -57], [46.8, -48.1, -47], [67, -4, -12]], d: 10.5, blend: 2),
+    ball([68, -4, 0], d: [16, 72, 82], blend: 3),
+    raise(ball([-20, -77, 12], d: 50), by: -5, blend: 20),
+    raise(ball([24, -75, -18], d: 36), by: -4, blend: 15)
+  ], at: [102, -3, 512], turn: [-4.00 deg, 0.00 deg, 9.00 deg], blend: 3)
+  ], blend: 3, detail: 2.4)
+}

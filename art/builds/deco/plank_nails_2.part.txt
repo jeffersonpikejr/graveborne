@@ -1,0 +1,14 @@
+partdown 2
+part "plank nails 2" {
+  material "PLA"
+  color "#4a4743"
+  made by print
+  body = sculpt([
+    ball([-270, -40, 17], d: [18, 18, 11.16], turn: [6.84 deg, 0.00 deg, 180.00 deg]),
+    ball([-270, 38, 17], d: [18, 18, 11.16], turn: [-0.87 deg, -6.64 deg, -135.29 deg]),
+    ball([270, -40, 17], d: [18, 18, 11.16], turn: [-6.39 deg, 1.69 deg, -96.40 deg]),
+    ball([270, 38, 17], d: [18, 18, 11.16], turn: [3.45 deg, 8.38 deg, -34.54 deg]),
+    limb([[60, 30, 0], [60, 30, 45], [85, 36, 62]], d: [9, 8, 7]),
+    ball([90, 37, 64], d: [8, 19, 19])
+  ], blend: 0.8, detail: 1.8)
+}

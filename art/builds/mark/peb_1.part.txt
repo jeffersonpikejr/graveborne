@@ -1,0 +1,21 @@
+partdown 2
+part "peb 1" {
+  material "PLA"
+  color "#6b6860"
+  made by print
+  body = sculpt([
+    group([
+    ball([0, 0, 0], d: [104, 92, 64.48]),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [5.33, 7.96, 55.96], turn: [9.71 deg, -0.00 deg, 146.19 deg]), blend: 2.8),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [-20.98, 46.12, 34.87], turn: [55.47 deg, 0.00 deg, -155.54 deg]), blend: 2.8),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [-21.34, -61.22, 36.24], turn: [60.80 deg, -0.00 deg, -19.22 deg]), blend: 2.8),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [50, 41.37, 17.17], turn: [75.19 deg, -0.00 deg, 129.60 deg]), blend: 2.8),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [-66.01, -10.5, 27.57], turn: [67.58 deg, -0.00 deg, -80.97 deg]), blend: 2.8),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [57.02, -36.88, -4.57], turn: [93.85 deg, -0.00 deg, 57.11 deg]), blend: 2.8),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [-12.11, 38.04, -47.33], turn: [-40.15 deg, 180.00 deg, 17.66 deg]), blend: 2.8),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [-38.71, -43.64, -35.72], turn: [121.48 deg, 0.00 deg, -41.58 deg]), blend: 2.8),
+    cut(slab(polygon([[-80, -80], [80, -80], [80, 80], [-80, 80]]), 80, on: xy, at: [34.71, 17.63, -49.05], turn: [141.56 deg, -0.00 deg, 116.93 deg]), blend: 2.8),
+    raise(ball([0, 0, 0], d: 160), by: 2.4, rough: 24, blend: 8)
+  ], at: [0, 0, 12.9], blend: 2.4)
+  ], blend: 3, detail: 3)
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "banner pole f" {
+  material "PLA"
+  color "#3b2c1e"
+  made by print
+  body = sculpt([
+    limb([[20, 178, 874], [20, 203, 1472], [20, 224, 2116]], d: [38, 36, 31]),
+    limb([[-300, 220, 2024], [20, 216, 2028.6], [340, 220, 2019.4]], d: [24, 28, 24], blend: 4)
+  ], blend: 4, detail: 2.8)
+}

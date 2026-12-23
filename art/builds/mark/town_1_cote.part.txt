@@ -1,0 +1,14 @@
+partdown 2
+part "town 1 cote" {
+  material "PLA"
+  color "#aaa393"
+  made by print
+  body = sculpt([
+    slab(polygon([[-92, 588], [92, 588], [92, 910], [0, 995], [-92, 910]], corner: 4), 75, on: yz, at: [-262, 0, 0], round: 9),
+    cut(slab(polygon([[-45, 775], [45, 775], [45, 880], [32, 914], [0, 928], [-32, 914], [-45, 880]]), 300, on: yz, at: [-262, 0, 0]), blend: 2),
+    raise(ball([-262, 0, 910], d: 1000), by: 3, rough: 40, blend: 20),
+    ball([-262, 0, 1015], d: 42, blend: 4),
+    slab(polygon([[-4, 984], [-106, 888], [-118, 904], [-4, 1012]], corner: 2), 105, on: yz, at: [-262, 0, 0], round: 5, blend: 1),
+    slab(polygon([[4, 1012], [118, 904], [106, 888], [4, 984]], corner: 2), 105, on: yz, at: [-262, 0, 0], round: 5, blend: 1)
+  ], blend: 2, detail: 3.6)
+}
