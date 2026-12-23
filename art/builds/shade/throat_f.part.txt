@@ -1,0 +1,9 @@
+partdown 2
+part "throat f" {
+  material "PLA"
+  color "#9e8476"
+  made by print
+  body = sculpt([
+    limb([[0, 2, 1324.8], [0, 2, 1375.4], [0, 6, 1426]], d: [[200, 150, 30], [118, 110, 30], [86, 86, 30]])
+  ], blend: 20, detail: 3)
+}
