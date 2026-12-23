@@ -2,7 +2,7 @@
 // before and after swapping Blender sprites in — without touching index.html. Used for every asset review.
 //
 //   python3 -m http.server 8931 --directory .            # serve the repo root
-//   node art/tools/ingame.mjs --sprites art/sprites --out /tmp/review [--mode ring|mini|both] [--squad fighter|ranger|cleric|acolyte|company]
+//   node art/tools/ingame.mjs --sprites art/sprites --out /tmp/review [--mode ring|mini|both] [--squad fighter|ranger|cleric|acolyte|shade|company]
 //   node art/tools/ingame.mjs --sprites art/sprites --out /tmp/review --foes husk     # a pod of foes before the company
 //   node art/tools/ingame.mjs --sprites art/sprites --out /tmp/review --foes warband  # a doctrine's pod, with its ♛
 //
@@ -42,6 +42,9 @@ const SQUADS = {
   acolyte: { roster: [{ look: 'f00' }, { cls: 'acolyte', level: 5, weapon: 'shortsword', look: 'm06' },
     { cls: 'acolyte', weapon: 'shortsword', look: 'f07' }, { cls: 'acolyte', weapon: 'spear', look: 'm13' }],
     grave: { cls: 'acolyte', weapon: 'shortsword', look: 'f05' } },
+  shade: { roster: [{ look: 'f00' }, { cls: 'shade', level: 5, weapon: 'shortsword', look: 'm06' },
+    { cls: 'shade', weapon: 'shortsword', look: 'f07' }, { cls: 'shade', weapon: 'spear', look: 'm13' }],
+    grave: { cls: 'shade', weapon: 'shortsword', look: 'f05' } },
   // the company as it fights: the Commander, a Ranger, a Cleric and an Acolyte (the default before a foe pod)
   company: { roster: [{ look: 'f00' }, { cls: 'ranger', weapon: 'bow', look: 'm06' },
     { cls: 'cleric', weapon: 'mace', look: 'f07' }, { cls: 'acolyte', weapon: 'shortsword', look: 'm13' }],

@@ -446,6 +446,7 @@
   .endlog{background:#15110c;border:1px solid var(--line);border-radius:3px;padding:6px 10px;font-size:12.5px} .endlog p{margin:2px 0}
   .endlog .wk{color:var(--gold)} .endlog .bad{color:#d98074} .endlog .blight{color:#b08bc9} .endlog .good{color:#9ab86f}
   .spr-card.pt{background-size:330%;background-position:50% 19.5%;background-color:#1b1712;box-shadow:inset 0 0 10px rgba(0,0,0,.7)} .spr-card.pt.rv{background-color:#1d1626;border-color:#5a4372}
+  .spr-card.pt.npc{background-size:430%;background-position:50% 28.5%}
   .spr-card{display:block;border:1px solid var(--line);border-radius:3px;background-color:#161310;background-repeat:no-repeat;background-size:175%;background-position:50% 64%}
 </style>
 </head>
@@ -454,7 +455,7 @@
 <script>
 'use strict';
 /* ============================== UTILITIES ============================== */
-const VERSION='0.75';                                   // the one place the build names itself (title, header, title screen)
+const VERSION='0.76';                                   // the one place the build names itself (title, header, title screen)
 let S=null;                                             // the campaign record — declared first so the RNG below can read it
 /* ---- v0.70 ONE DIE. Every roll the simulation makes goes through rnd(), a mulberry32 stream whose state lives ON the
    record (S.rng) — so a run is a function of its seed, a reload continues the same stream, and a failing fuzz seed
@@ -1509,6 +1510,9 @@ function faceFor(look){ const f=makeFace(), e=lookEntry(look); if(e){ f.skin=e[0
 function portrait(s,size,o){ o=o||{}; const p=spritesOn()&&s&&s.cls?sprPick(s,o):null;
   if(!p)return faceSvg((s&&s.face)||{skin:0,hc:0},{size,revenant:o.revenant});
   return `<div class="spr-card pt${o.revenant?' rv':''}" style="width:${size}px;height:${size}px;background-image:${p.whole?`url(${p.whole})`:`url(${p.head}),url(${p.body})`}"></div>`; }
+// a story character with no class: her own rendered figure (npc_<key>_f), cropped as a soldier's is
+function npcPortrait(key,face,size){ const n='npc_'+key+'_f'; if(!spritesOn()||!SPR_SET.whole.has(n))return faceSvg(face,{size});
+  return `<div class="spr-card pt npc" style="width:${size}px;height:${size}px;background-image:url(${SPR_ROOT+n}.webp)"></div>`; }
 function faceSvg(f,o){ o=o||{}; const size=o.size||46; return `<svg viewBox="0 0 100 100" width="${size}" height="${size}">${faceInner(f,o)}</svg>`; }
 // grimdark board token: the soldier's own face framed in class-distinct armour + weapon (fighter/ranger/cleric/ash-acolyte/shade),
 // with a banner if they carry it. Reads by silhouette & colour when zoomed out, by detail when zoomed in.
@@ -1590,14 +1594,14 @@ function faceInner(f,o){
    sprites (art/ → shipped to assets/sprites/). A soldier is two layers: the kit's body — class, then the weapon kit if
    the class has one for her weapon, then Commander (any level) or Veteran (level 5+), living or Revenant, her form from
    her head — with her own head (LOOKS) on top. Without a head, the whole sprite of the kit. A class with no sprites
-   (the Shade) and the "Classic art" setting both fall through to the hand-drawn SVG below. The anchor is the
+   and the "Classic art" setting both fall through to the hand-drawn SVG below. The anchor is the
    pipeline's integration contract (art/tools/ingame.mjs): 1.5 tiles tall, 50%/74% on the tile centre, a team ring
    drawn under the feet in CSS. The manifest is generated from assets/sprites, so a key is only emitted if the file
    exists. ---- */
 /*SPR_MAN:begin — written by art/tools/wire.py; do not edit by hand*/
-const SPR_MAN={whole:["acolyte_commander_f","acolyte_commander_m","acolyte_commander_revenant_f","acolyte_commander_revenant_m","acolyte_f","acolyte_m","acolyte_revenant_f","acolyte_revenant_m","acolyte_spear_f","acolyte_spear_m","acolyte_veteran_f","acolyte_veteran_m","cleric_commander_f","cleric_commander_m","cleric_commander_revenant_f","cleric_commander_revenant_m","cleric_f","cleric_m","cleric_revenant_f","cleric_revenant_m","cleric_shortsword_f","cleric_shortsword_m","cleric_spear_f","cleric_spear_m","cleric_veteran_f","cleric_veteran_m","deco_barrel_1","deco_bones_1","deco_crate_1","deco_fern_1","deco_log_1","deco_plank_1","deco_reeds_1","deco_rock_1","deco_rock_2","deco_skull_1","deco_stump_1","deco_wheel_1","fighter_commander_f","fighter_commander_m","fighter_commander_revenant_f","fighter_commander_revenant_m","fighter_f","fighter_m","fighter_revenant_f","fighter_revenant_m","fighter_veteran_f","fighter_veteran_m","foe_acolyte_1_f","foe_acolyte_1_m","foe_acolyte_2_f","foe_acolyte_2_m","foe_archer_1_f","foe_archer_1_m","foe_archer_2_f","foe_archer_2_m","foe_blightmage_1_f","foe_blightmage_1_m","foe_blightmage_2_f","foe_blightmage_2_m","foe_blightsorc_1_f","foe_blightsorc_1_m","foe_blightsorc_2_f","foe_blightsorc_2_m","foe_blighttroll_1","foe_blighttroll_2","foe_brigand_1_f","foe_brigand_1_m","foe_brigand_2_f","foe_brigand_2_m","foe_brigand_captain_1_f","foe_brigand_captain_1_m","foe_brigand_hardened_1_f","foe_brigand_hardened_1_m","foe_cutthroat_1_f","foe_cutthroat_1_m","foe_cutthroat_2_f","foe_cutthroat_2_m","foe_deserter_1_f","foe_deserter_1_m","foe_deserter_2_f","foe_deserter_2_m","foe_graveguard_1_f","foe_graveguard_1_m","foe_graveguard_2_f","foe_graveguard_2_m","foe_hound_1","foe_hound_2","foe_houndrider_1_f","foe_houndrider_1_m","foe_houndrider_2_f","foe_houndrider_2_m","foe_husk_1_f","foe_husk_1_m","foe_husk_2_f","foe_husk_2_m","foe_husk_bloated_1_f","foe_husk_bloated_1_m","foe_husk_ironbound_1_f","foe_husk_ironbound_1_m","foe_pikeman_1_f","foe_pikeman_1_m","foe_pikeman_2_f","foe_pikeman_2_m","foe_shieldman_1_f","foe_shieldman_1_m","foe_shieldman_2_f","foe_shieldman_2_m","ground_ashen","ground_blight","ground_chasm","ground_dirt","ground_edge_e","ground_edge_n","ground_edge_s","ground_edge_w","ground_flag","ground_forest","ground_grave","ground_heath","ground_marsh","ground_mire","ground_planks","ground_road","ground_stony","ground_water","map_blight","map_forest","map_hills","map_marsh","map_mountain","map_plains","map_setl","prop_cache_1","prop_corpse_1","prop_corpse_2","prop_corpse_3","prop_menhir_1","prop_menhir_2","prop_nest_1","prop_villager_1_f","prop_villager_1_m","prop_villager_2_f","prop_villager_2_m","prop_wagon_1","ranger_commander_f","ranger_commander_m","ranger_commander_revenant_f","ranger_commander_revenant_m","ranger_f","ranger_m","ranger_revenant_f","ranger_revenant_m","ranger_spear_f","ranger_spear_m","ranger_veteran_f","ranger_veteran_m","terr_boulder_1","terr_boulder_2","terr_boulder_3","terr_brush_1","terr_brush_2","terr_brush_3","terr_column_1","terr_column_2","terr_stone_1","terr_stone_2","terr_tree_1","terr_tree_2","terr_tree_3","terr_tree_4","terr_wall_1","terr_wall_2","terr_wall_3","terr_wall_4","ui_grain"],
-  body:["acolyte_commander_f","acolyte_commander_m","acolyte_commander_revenant_f","acolyte_commander_revenant_m","acolyte_f","acolyte_m","acolyte_revenant_f","acolyte_revenant_m","acolyte_spear_commander_f","acolyte_spear_commander_m","acolyte_spear_commander_revenant_f","acolyte_spear_commander_revenant_m","acolyte_spear_f","acolyte_spear_m","acolyte_spear_revenant_f","acolyte_spear_revenant_m","acolyte_spear_veteran_f","acolyte_spear_veteran_m","acolyte_veteran_f","acolyte_veteran_m","cleric_commander_f","cleric_commander_m","cleric_commander_revenant_f","cleric_commander_revenant_m","cleric_f","cleric_m","cleric_revenant_f","cleric_revenant_m","cleric_shortsword_commander_f","cleric_shortsword_commander_m","cleric_shortsword_commander_revenant_f","cleric_shortsword_commander_revenant_m","cleric_shortsword_f","cleric_shortsword_m","cleric_shortsword_revenant_f","cleric_shortsword_revenant_m","cleric_shortsword_veteran_f","cleric_shortsword_veteran_m","cleric_spear_commander_f","cleric_spear_commander_m","cleric_spear_commander_revenant_f","cleric_spear_commander_revenant_m","cleric_spear_f","cleric_spear_m","cleric_spear_revenant_f","cleric_spear_revenant_m","cleric_spear_veteran_f","cleric_spear_veteran_m","cleric_veteran_f","cleric_veteran_m","fighter_commander_f","fighter_commander_m","fighter_commander_revenant_f","fighter_commander_revenant_m","fighter_f","fighter_m","fighter_revenant_f","fighter_revenant_m","fighter_veteran_f","fighter_veteran_m","ranger_commander_f","ranger_commander_m","ranger_commander_revenant_f","ranger_commander_revenant_m","ranger_f","ranger_m","ranger_revenant_f","ranger_revenant_m","ranger_spear_commander_f","ranger_spear_commander_m","ranger_spear_commander_revenant_f","ranger_spear_commander_revenant_m","ranger_spear_f","ranger_spear_m","ranger_spear_revenant_f","ranger_spear_revenant_m","ranger_spear_veteran_f","ranger_spear_veteran_m","ranger_veteran_f","ranger_veteran_m"],
-  heads:{"acolyte":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]},"cleric":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]},"fighter":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]},"ranger":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]}}};
+const SPR_MAN={whole:["acolyte_commander_f","acolyte_commander_m","acolyte_commander_revenant_f","acolyte_commander_revenant_m","acolyte_f","acolyte_m","acolyte_revenant_f","acolyte_revenant_m","acolyte_spear_f","acolyte_spear_m","acolyte_veteran_f","acolyte_veteran_m","cleric_commander_f","cleric_commander_m","cleric_commander_revenant_f","cleric_commander_revenant_m","cleric_f","cleric_m","cleric_revenant_f","cleric_revenant_m","cleric_shortsword_f","cleric_shortsword_m","cleric_spear_f","cleric_spear_m","cleric_veteran_f","cleric_veteran_m","deco_ash_1","deco_barrel_1","deco_blood_1","deco_bones_1","deco_bramble_1","deco_crate_1","deco_fern_1","deco_log_1","deco_plank_1","deco_puddle_1","deco_reeds_1","deco_rock_1","deco_rock_2","deco_skull_1","deco_stump_1","deco_tuft_1","deco_tuft_2","deco_wheel_1","fighter_commander_f","fighter_commander_m","fighter_commander_revenant_f","fighter_commander_revenant_m","fighter_f","fighter_m","fighter_revenant_f","fighter_revenant_m","fighter_veteran_f","fighter_veteran_m","foe_acolyte_1_f","foe_acolyte_1_m","foe_acolyte_2_f","foe_acolyte_2_m","foe_archer_1_f","foe_archer_1_m","foe_archer_2_f","foe_archer_2_m","foe_blightmage_1_f","foe_blightmage_1_m","foe_blightmage_2_f","foe_blightmage_2_m","foe_blightsorc_1_f","foe_blightsorc_1_m","foe_blightsorc_2_f","foe_blightsorc_2_m","foe_blighttroll_1","foe_blighttroll_2","foe_brigand_1_f","foe_brigand_1_m","foe_brigand_2_f","foe_brigand_2_m","foe_brigand_captain_1_f","foe_brigand_captain_1_m","foe_brigand_hardened_1_f","foe_brigand_hardened_1_m","foe_cutthroat_1_f","foe_cutthroat_1_m","foe_cutthroat_2_f","foe_cutthroat_2_m","foe_deserter_1_f","foe_deserter_1_m","foe_deserter_2_f","foe_deserter_2_m","foe_graveguard_1_f","foe_graveguard_1_m","foe_graveguard_2_f","foe_graveguard_2_m","foe_hound_1","foe_hound_2","foe_houndrider_1_f","foe_houndrider_1_m","foe_houndrider_2_f","foe_houndrider_2_m","foe_husk_1_f","foe_husk_1_m","foe_husk_2_f","foe_husk_2_m","foe_husk_bloated_1_f","foe_husk_bloated_1_m","foe_husk_ironbound_1_f","foe_husk_ironbound_1_m","foe_pikeman_1_f","foe_pikeman_1_m","foe_pikeman_2_f","foe_pikeman_2_m","foe_shieldman_1_f","foe_shieldman_1_m","foe_shieldman_2_f","foe_shieldman_2_m","ground_ashen","ground_blight","ground_chasm","ground_dirt","ground_edge_e","ground_edge_n","ground_edge_s","ground_edge_w","ground_flag","ground_forest","ground_grave","ground_heath","ground_marsh","ground_mire","ground_planks","ground_road","ground_stony","ground_water","map_blight","map_forest","map_hills","map_marsh","map_mountain","map_plains","map_setl","mark_barrow_1","mark_barrow_2","mark_battlefield_1","mark_battlefield_2","mark_karsk_1","mark_ruin_1","mark_ruin_2","mark_shrine_1","mark_town_1","mark_town_2","mark_town_3","mark_watchtower_1","npc_maren_f","prop_cache_1","prop_corpse_1","prop_corpse_2","prop_corpse_3","prop_menhir_1","prop_menhir_2","prop_nest_1","prop_villager_1_f","prop_villager_1_m","prop_villager_2_f","prop_villager_2_m","prop_wagon_1","ranger_commander_f","ranger_commander_m","ranger_commander_revenant_f","ranger_commander_revenant_m","ranger_f","ranger_m","ranger_revenant_f","ranger_revenant_m","ranger_spear_f","ranger_spear_m","ranger_veteran_f","ranger_veteran_m","shade_commander_f","shade_commander_m","shade_commander_revenant_f","shade_commander_revenant_m","shade_f","shade_m","shade_revenant_f","shade_revenant_m","shade_spear_f","shade_spear_m","shade_veteran_f","shade_veteran_m","terr_boulder_1","terr_boulder_2","terr_boulder_3","terr_brush_1","terr_brush_2","terr_brush_3","terr_column_1","terr_column_2","terr_stone_1","terr_stone_2","terr_tree_1","terr_tree_2","terr_tree_3","terr_tree_4","terr_wall_1","terr_wall_2","terr_wall_3","terr_wall_4","ui_grain"],
+  body:["acolyte_commander_f","acolyte_commander_m","acolyte_commander_revenant_f","acolyte_commander_revenant_m","acolyte_f","acolyte_m","acolyte_revenant_f","acolyte_revenant_m","acolyte_spear_commander_f","acolyte_spear_commander_m","acolyte_spear_commander_revenant_f","acolyte_spear_commander_revenant_m","acolyte_spear_f","acolyte_spear_m","acolyte_spear_revenant_f","acolyte_spear_revenant_m","acolyte_spear_veteran_f","acolyte_spear_veteran_m","acolyte_veteran_f","acolyte_veteran_m","cleric_commander_f","cleric_commander_m","cleric_commander_revenant_f","cleric_commander_revenant_m","cleric_f","cleric_m","cleric_revenant_f","cleric_revenant_m","cleric_shortsword_commander_f","cleric_shortsword_commander_m","cleric_shortsword_commander_revenant_f","cleric_shortsword_commander_revenant_m","cleric_shortsword_f","cleric_shortsword_m","cleric_shortsword_revenant_f","cleric_shortsword_revenant_m","cleric_shortsword_veteran_f","cleric_shortsword_veteran_m","cleric_spear_commander_f","cleric_spear_commander_m","cleric_spear_commander_revenant_f","cleric_spear_commander_revenant_m","cleric_spear_f","cleric_spear_m","cleric_spear_revenant_f","cleric_spear_revenant_m","cleric_spear_veteran_f","cleric_spear_veteran_m","cleric_veteran_f","cleric_veteran_m","fighter_commander_f","fighter_commander_m","fighter_commander_revenant_f","fighter_commander_revenant_m","fighter_f","fighter_m","fighter_revenant_f","fighter_revenant_m","fighter_veteran_f","fighter_veteran_m","ranger_commander_f","ranger_commander_m","ranger_commander_revenant_f","ranger_commander_revenant_m","ranger_f","ranger_m","ranger_revenant_f","ranger_revenant_m","ranger_spear_commander_f","ranger_spear_commander_m","ranger_spear_commander_revenant_f","ranger_spear_commander_revenant_m","ranger_spear_f","ranger_spear_m","ranger_spear_revenant_f","ranger_spear_revenant_m","ranger_spear_veteran_f","ranger_spear_veteran_m","ranger_veteran_f","ranger_veteran_m","shade_commander_f","shade_commander_m","shade_commander_revenant_f","shade_commander_revenant_m","shade_f","shade_m","shade_revenant_f","shade_revenant_m","shade_spear_commander_f","shade_spear_commander_m","shade_spear_commander_revenant_f","shade_spear_commander_revenant_m","shade_spear_f","shade_spear_m","shade_spear_revenant_f","shade_spear_revenant_m","shade_spear_veteran_f","shade_spear_veteran_m","shade_veteran_f","shade_veteran_m"],
+  heads:{"acolyte":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]},"cleric":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]},"fighter":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]},"ranger":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]},"shade":{"l":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"],"r":["f00","f01","f02","f03","f04","f05","f06","f07","f08","f09","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","m00","m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m13","m14","m15","m16","m17","m18","m19","m20","m21","m22","m23"]}}};
 /*SPR_MAN:end*/
 const SPR_SET={whole:new Set(SPR_MAN.whole),body:new Set(SPR_MAN.body)};
 const SPR_ROOT='assets/sprites/';
@@ -1617,6 +1621,8 @@ function sprPick(s,o){
   for(const k of kits)for(const t of tiers)for(const f of [form,form==='m'?'f':'m']){ const key=`${k}${t}${rev}_${f}`; if(SPR_SET.whole.has(key))return {whole:SPR_ROOT+key+'.webp'}; }
   return null;
 }
+// the battle card's picture: head and shoulders of the rendered figure, or the Classic drawing as it always was
+function unitCard(s,o){ return spritesOn()?portrait(s,48,o):pcTopDown(s,48,o); }
 function pcTopDown(s,size,o){
   o=o||{};
   const p=spritesOn()?sprPick(s,o):null;
@@ -1629,12 +1635,12 @@ function pcTopDown(s,size,o){
 function sprPreload(list){ if(!spritesOn())return; for(const s of list){ const p=sprPick(s,{}); if(!p)continue; for(const u of [p.whole,p.body,p.head])if(u){ const i=new Image(); i.src=u; } } }
 // v0.72 — everything else on the field, rendered: foes (foe_<key>[_<tag>]_<n>[_<m|f>]: whole sprites, each unit dealt one by
 // its id, from its tier's looks if its name carries the tag, the ♛ from the 'captain' looks), props and terrain
-// (prop_/terr_/deco_<kind>_<n>), and the painted ground (ground_<name>, one 8-tile sheet under the whole field).
+// (prop_/terr_/deco_<kind>_<n>), the map's towns and landmarks (mark_<kind>_<n>), and the painted ground (ground_<name>, one 8-tile sheet under the whole field).
 const SPR_IDX=(()=>{ const foe={},oth={},ground={},map={};
   for(const n of SPR_MAN.whole){
     let m=n.match(/^foe_([a-z]+)(?:_([a-z]+))?_(\d+)(?:_[mf])?$/);
     if(m){ const k=foe[m[1]]=foe[m[1]]||{base:[],tags:{}}; if(m[2])(k.tags[m[2]]=k.tags[m[2]]||[]).push(n); else k.base.push(n); continue; }
-    m=n.match(/^(prop|terr|deco)_([a-z]+)_(\d+)(?:_[mf])?$/); if(m){ (oth[m[1]+'_'+m[2]]=oth[m[1]+'_'+m[2]]||[]).push(n); continue; }
+    m=n.match(/^(prop|terr|deco|mark)_([a-z]+)_(\d+)(?:_[mf])?$/); if(m){ (oth[m[1]+'_'+m[2]]=oth[m[1]+'_'+m[2]]||[]).push(n); continue; }
     m=n.match(/^ground_([a-z]+)$/); if(m){ ground[m[1]]=1; continue; }
     m=n.match(/^map_([a-z]+)$/); if(m)map[m[1]]=1;
   }
@@ -1646,6 +1652,7 @@ function foeSprite(u){
   const pool=(B&&B.leaderUid===u.uid&&k.tags.captain)||k.tags[tag]||k.base;
   return SPR_ROOT+pool[(u.uid||0)%pool.length]+'.webp';
 }
+function foeFace(key){ const k=spritesOn()&&SPR_IDX.foe[key]; return k&&k.base.length?SPR_ROOT+k.base[0]+'.webp':null; }
 function sprOf(kind,x,y){ if(!spritesOn())return null; const l=SPR_IDX.oth[kind]; return l?SPR_ROOT+l[sprHash(x,y)%l.length]+'.webp':null; }
 function sprImg(src,cls){ return `<img class="${cls||'sp'}" src="${src}" alt="" draggable="false">`; }
 // the ground a tile shows: its own kind for roads, water and the like; else the earth of the battlefield's theme
@@ -1656,7 +1663,8 @@ const GROUND_PRIO={road:4,planks:3,mire:2,water:1,chasm:0};          // the eart
 function groundKind(B,t){ return GROUND_OF[t.t]||THEME_EARTH[B.mapTheme]||'heath'; }
 function groundOn(k){ return spritesOn()&&!!SPR_IDX.ground[k]; }
 const TERR_SPR={tree:'terr_tree',boulder:'terr_boulder',rubble:'terr_wall',column:'terr_column',stone:'terr_stone',brush:'terr_brush'};
-const DECO_SPR={rock:'deco_rock',bone:'deco_bones',skull:'deco_skull',barrel:'deco_barrel',crate:'deco_crate',wheel:'deco_wheel',stump:'deco_stump',log:'deco_log',plank:'deco_plank',reed:'deco_reeds',fern:'deco_fern'};
+const DECO_SPR={rock:'deco_rock',bone:'deco_bones',skull:'deco_skull',barrel:'deco_barrel',crate:'deco_crate',wheel:'deco_wheel',stump:'deco_stump',log:'deco_log',plank:'deco_plank',reed:'deco_reeds',fern:'deco_fern',
+  tuft:'deco_tuft',bramble:'deco_bramble',puddle:'deco_puddle',blood:'deco_blood',ash:'deco_ash'};
 // what a tile carries over its ground when the rendered art is on: the neighbours' ragged edges, the Blight's stain, the
 // terrain sprite or the scatter. Returns null when this tile has nothing rendered, and the SVG draws it as before.
 function tileRendered(B,x,y,t,gk){
@@ -4633,7 +4641,7 @@ function calloutModal(B,g){
   // her sworn swords, by name and by face — the beat dies if it lives in a tooltip
   const sw=(g.snap&&g.snap.retinue)||[];
   const swornLine=sw.length?`<div class="scard" style="margin-top:8px">
-      <div class="face revf">${faceSvg(sw[0].face,{size:44,revenant:true})}</div><div class="sbody">
+      <div class="face revf">${portrait(sw[0],44,{revenant:true})}</div><div class="sbody">
       <p style="margin:0">${esc(sw[0].name)}${sw.length>1?` and ${sw.length-1} more`:''} walk${sw.length>1?'':'s'} at her left hand still.</p>
       <p class="hint" style="margin:2px 0 0">“Still Sworn” is not a title any more. It is a diagnosis.</p></div></div>`:'';
   const deedLine=(g.snap&&g.snap.deeds&&g.snap.deeds.length)
@@ -5683,7 +5691,7 @@ function introScene(){
   const c=cmdr(); if(!c){closeModal();return;}
   S.story.stage=1;
   showModal('The Banner and the Debt',
-    `<div class="scard"><div class="face">${faceSvg(c.face,{size:56})}</div><div class="sbody">
+    `<div class="scard"><div class="face">${portrait(c,56)}</div><div class="sbody">
      <p><b>${esc(c.name)}</b> took the banner when the old captain fell — and took the company's debts with it. One of them is still out there, unburied.</p>
      <p class="hint" style="margin:6px 0"><b style="color:var(--gold)">${esc(S.cname)}</b> — ${esc((ORIGINS[S.origin]||ORIGINS.levy).n)}. ${esc((ORIGINS[S.origin]||ORIGINS.levy).d)}</p>
      ${(S.omens||[]).map(k=>`<p class="hint" style="margin:6px 0;color:#b08bc9">Omen — <b>${esc(OMENS[k].n)}</b>. ${esc(OMENS[k].d)}</p>`).join('')}
@@ -5765,14 +5773,20 @@ function snkPaint(){
   if(!document.getElementById('snkSvg'))return;
   set('snkP','cx',SNK.player.x.toFixed(1)); set('snkP','cy',SNK.player.y.toFixed(1));
   set('snkPd','cx',SNK.player.x.toFixed(1)); set('snkPd','cy',SNK.player.y.toFixed(1));
+  for(const id of ['snkPi0','snkPi1'])set(id,'transform',`translate(${SNK.player.x.toFixed(1)} ${SNK.player.y.toFixed(1)})`);
   SNK.guards.forEach((g,i)=>{
-    set('snkG'+i,'cx',g.x.toFixed(1)); set('snkG'+i,'cy',g.y.toFixed(1));
+    set('snkG'+i,'cx',g.x.toFixed(1)); set('snkG'+i,'cy',g.y.toFixed(1)); set('snkGi'+i,'transform',`translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})`);
     const a=Math.atan2(g.dir.y,g.dir.x);
     const p1x=g.x+Math.cos(a-g.ang)*g.len, p1y=g.y+Math.sin(a-g.ang)*g.len;
     const p2x=g.x+Math.cos(a+g.ang)*g.len, p2y=g.y+Math.sin(a+g.ang)*g.len;
     // true sector arc — matches snkSeen's circular detection so the drawn cone tells the truth
     set('snkC'+i,'d',`M${g.x.toFixed(1)} ${g.y.toFixed(1)} L${p1x.toFixed(1)} ${p1y.toFixed(1)} A${g.len} ${g.len} 0 0 1 ${p2x.toFixed(1)} ${p2y.toFixed(1)} Z`);
   });
+  // whoever stands nearer is drawn over whoever stands behind: figures and columns, sorted by where their feet are
+  const figs=document.getElementById('snkFigs'); if(!figs)return;
+  const foot=n=>n.dataset.y?+n.dataset.y:n.id.startsWith('snkPi')?SNK.player.y:SNK.guards[+n.id.slice(5)].y;
+  const now=[...figs.children], want=now.slice().sort((a,b)=>foot(a)-foot(b));
+  if(want.some((n,i)=>n!==now[i]))figs.append(...want);
 }
 window.SNKTAP=function(e){
   if(!SNK||SNK.over)return;
@@ -5795,7 +5809,7 @@ function sneakSuccess(){
   S.story.stage=2; S.coin+=60;
   save();
   showModal('The Princess Maren',
-    `<div class="scard"><div class="face">${faceSvg(PRINCESS_FACE,{size:56})}</div><div class="sbody">
+    `<div class="scard"><div class="face">${npcPortrait('maren',PRINCESS_FACE,56)}</div><div class="sbody">
      <p>She does not call the guards. She was, it turns out, expecting someone like you — just not through the window.</p>
      <p>“The High Magister Vell writes letters he burns after sealing. I have read the ashes. He corresponds with the schism — the order that <i>made</i> the Blight. The crown’s own arch-mage feeds the thing eating the kingdom, and no one at court can be told, because half of them would tell <b>him</b>.”</p>
      <p>“I need swords with no house and no name to lose. Bring me proof — the Conclave’s letters travel with their acolytes.”</p>
@@ -5807,7 +5821,7 @@ function sneakSuccess(){
 window.PALACE2=function(){
   if(!S.story||S.story.stage!==3)return;
   showModal('The Princess Maren',
-    `<div class="scard"><div class="face">${faceSvg(PRINCESS_FACE,{size:56})}</div><div class="sbody">
+    `<div class="scard"><div class="face">${npcPortrait('maren',PRINCESS_FACE,56)}</div><div class="sbody">
      <p>No window this time. A side door, a quiet steward, and the letters spread on her table.</p>
      <p>“This hand. I know this hand.” She is quiet for a long moment. “He moves his correspondence by courier now — a blade of his own, an escort of the faithful, riding the pass road by night and fog. Cut off that hand, Commander. Bring me what it carries.”</p>
      <p class="hint">A set-piece contract will be posted to your map — the purple mark. Fog, a narrow pass, and a named blade in the middle of it.</p>
@@ -5852,7 +5866,7 @@ window.PALACE3=function(){
   if(!S.story||S.story.stage!==6)return;
   const missed=!!S.story.missedBarrow;
   showModal('Three Doors in the Palace',
-    `<div class="scard"><div class="face">${faceSvg(PRINCESS_FACE,{size:56})}</div><div class="sbody">
+    `<div class="scard"><div class="face">${npcPortrait('maren',PRINCESS_FACE,56)}</div><div class="sbody">
      <p>${missed?'You come with letters but no ledger — enough to whisper, not enough to shout.':'The ledger sits on the table between you like a drawn blade.'} Maren lays it out plainly: her father will not last the season, and nothing reaches his bed that an heir does not carry.</p>
      <p>“So choose whose hands, Commander. Mine are one pair of three.”</p></div></div>`,
     [{label:'PRINCE ALDRIC — the soldier. “Proof wins nothing a wall can’t.” Quest: hold the ford road against the Blight. Perk: a second royal column patrols the March, and armor comes at quartermaster’s rates.',cls:'pick',fn:()=>{closeModal();chooseHeir('aldric');}},
@@ -5998,6 +6012,14 @@ function demandEvent(s){
 function renderSneak(){
   const S1=SNK;
   const cones=S1.guards.map((g,i)=>`<path id="snkC${i}" d="" fill="rgba(224,89,63,.20)" stroke="rgba(224,89,63,.42)" stroke-width="1"/>`).join('');
+  // v0.76: the palace is drawn from the battlefield's own art (guards, the Commander, flagstones, columns); the circles
+  // stay underneath as the rings they stand in (the banner stays at camp), so what the guards' light touches is as plain as it was
+  const c0=cmdr(), cp=spritesOn()&&c0?sprPick({...c0,commander:false},{}):null, gsrc=foeFace('shieldman'), rend=!!(cp&&gsrc);
+  const mini=(id,src,x,y,s)=>`<image id="${id}" href="${src}" x="${(-s/2).toFixed(1)}" y="${(-s*0.74).toFixed(1)}" width="${s}" height="${s}" transform="translate(${x} ${y})" pointer-events="none"/>`;
+  const floor=rend&&SPR_IDX.ground.flag?`<defs><pattern id="snkFl" patternUnits="userSpaceOnUse" width="260" height="260"><image href="${SPR_ROOT}ground_flag.webp" width="260" height="260"/></pattern></defs><rect width="${S1.W}" height="${S1.H}" fill="url(#snkFl)"/><rect width="${S1.W}" height="${S1.H}" fill="rgba(8,7,12,.42)"/>`:'';
+  const tall=rend&&SPR_IDX.oth.terr_column;               // the standing column every time: a broken stump would not look like cover
+  const col=tall?S1.pillars.map(p=>{ const c=SPR_ROOT+tall[0]+'.webp'; return `<image data-y="${p.y}" href="${c}" x="${p.x-33}" y="${p.y-46}" width="66" height="66" pointer-events="none"/>`; }).join(''):'';
+  const people=rend?S1.guards.map((g,i)=>mini('snkGi'+i,gsrc,g.x,g.y,52)).join('')+[cp.whole||cp.body,cp.whole?null:cp.head].filter(Boolean).map((u,i)=>mini('snkPi'+i,u,S1.player.x,S1.player.y,52)).join(''):'';
   const pil=S1.pillars.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${p.r}" fill="#39332a" stroke="#17130e" stroke-width="2"/><circle cx="${p.x}" cy="${p.y}" r="${(p.r*0.5).toFixed(0)}" fill="none" stroke="#4c4436" stroke-width="1"/>`).join('');
   const guards=S1.guards.map((g,i)=>`<circle id="snkG${i}" cx="${g.x}" cy="${g.y}" r="9" fill="#a3653b" stroke="#17130e" stroke-width="2"/>`).join('');
   const exit=`<g><rect x="${S1.exit.x-10}" y="${S1.exit.y-18}" width="20" height="36" rx="3" fill="#3a2e12" stroke="#c9a227" stroke-width="2"/><text x="${S1.exit.x}" y="${S1.exit.y+5}" style="font-size:16px;fill:#c9a227;text-anchor:middle" pointer-events="none">➤</text></g>`;
@@ -6005,10 +6027,11 @@ function renderSneak(){
       <span style="flex:1"></span>
       <button class="danger" onclick="SNKABORT()">Slip away</button></div>
     <div style="padding:10px;max-width:700px;margin:0 auto">
-      <svg id="snkSvg" viewBox="0 0 ${S1.W} ${S1.H}" onclick="SNKTAP(event)" ontouchstart="SNKTAP(event)" style="width:100%;display:block;background:#131009;border:1px solid var(--line);border-radius:4px;cursor:crosshair;touch-action:none">
-        ${cones}${pil}${exit}${guards}
+      <svg id="snkSvg" viewBox="0 0 ${S1.W} ${S1.H}" onclick="SNKTAP(event)" ontouchstart="SNKTAP(event)" style="width:100%;display:block;${rend?'overflow:visible;':''}background:#131009;border:1px solid var(--line);border-radius:4px;cursor:crosshair;touch-action:none">
+        ${rend?`<svg width="${S1.W}" height="${S1.H}">${floor}${cones}</svg>`:cones}${pil}${exit}${guards}
         <circle id="snkPd" cx="${S1.player.x}" cy="${S1.player.y}" r="13" fill="none" stroke="rgba(201,162,39,.35)" stroke-width="1"/>
         <circle id="snkP" cx="${S1.player.x}" cy="${S1.player.y}" r="8" fill="#17130e" stroke="#c9a227" stroke-width="2.5"/>
+        ${rend?`<g id="snkFigs">${col}${people}</g>`:''}
       </svg>
       <div class="hint" style="margin-top:6px">The guards walk their rounds and turn to look — their red cones are what sees you. Pillars break their line of sight. Reach the ➤ gold door.<br><span style="opacity:.75">Move: tap a spot, or WASD / arrow keys. Esc to slip away.</span></div>
     </div>`;
@@ -6455,7 +6478,7 @@ window.HOWTO=function(){
 };
 function settingsHtml(){
   const row=(lab,val,fn,tip)=>`<div class="setrow"><span class="tt" data-tip="${esc(tip)}">${lab}</span><button onclick="${fn}">${val}</button></div>`;
-  return row('Art',PREFS.sprites!==false?'Rendered':'Classic',"SETP('sprites')",'Rendered: the Blender sprites for the company, its enemies and the battlefield, on painted ground. Classic: the hand-drawn figures and flat ground from before.')
+  return row('Art',PREFS.sprites!==false?'Rendered':'Classic',"SETP('sprites')",'Rendered: the modelled company, enemies and battlefield, on painted ground. Classic: the hand-drawn figures and flat ground from before.')
     +row('Sound',PREFS.sound?'On':'Off',"SETP('sound')",'Synthesised in the browser — no downloads.')
     +`<div class="setrow"><span>Volume</span><span><button onclick="SETVOL(-1)">−</button> <b>${Math.round(PREFS.vol*100)}%</b> <button onclick="SETVOL(1)">＋</button></span></div>`
     +row('Confirm End Turn',PREFS.confirmEnd?'When soldiers can still act':'Never',"SETP('confirmEnd')",'Ask before ending the turn while someone still has an action or a full step left.')
@@ -6762,7 +6785,8 @@ function hexTitle(h){
   return t;
 }
 // a rendered sprite set down on the march map: s units across, its tile centre (50%/74% of the canvas) on (x,y)
-function mapSpr(kind,x,y,s,seed){ const src=sprOf(kind,seed||Math.round(x),Math.round(y)); return src?`<image href="${src}" x="${(x-s/2).toFixed(1)}" y="${(y-s*0.74).toFixed(1)}" width="${s}" height="${s}" pointer-events="none"/>`:''; }
+function mapSpr(kind,x,y,s,seed){ return mapImg(sprOf(kind,seed||Math.round(x),Math.round(y)),x,y,s); }
+function mapImg(src,x,y,s){ return src?`<image href="${src}" x="${(x-s/2).toFixed(1)}" y="${(y-s*0.74).toFixed(1)}" width="${s}" height="${s}" pointer-events="none"/>`:''; }
 function hexArt(h,x,y){
   const P='pointer-events="none"';
   let a='';
@@ -6773,11 +6797,12 @@ function hexArt(h,x,y){
     else if(h.t==='hills')r=mapSpr('terr_boulder',x+2,y+5,17,h.q);
     else if(h.t==='marsh')r=mapSpr('deco_reeds',x,y+4,22,h.q);
     if(r){ a+=r;
-      if(h.feat==='ruin'){ const f=mapSpr('terr_column',x,y+5,24,h.q); if(f)return a+f+hexBlight(h,x,y,P); }
-      if(h.feat==='shrine'){ const f=mapSpr('terr_stone',x,y+5,22,h.q); if(f)return a+f+hexBlight(h,x,y,P); }
       return a+hexFeat(h,x,y,P)+hexBlight(h,x,y,P); }
   }
   if(h.setl!==null){
+    const gate=REGION_DEFS[h.setl].town==='Karsk Gate', l=spritesOn()&&SPR_IDX.oth[gate?'mark_karsk':'mark_town'];      // each town keeps its own look, dealt in turn
+    const f=l?mapImg(SPR_ROOT+l[h.setl%l.length]+'.webp',x,y+3,gate?42:36):'';
+    if(f)return a+f+hexBlight(h,x,y,P);
     a+=`<g ${P}><rect x="${x-8}" y="${y-2}" width="8" height="7" fill="#5a4a35" stroke="#17130e"/><path d="M${x-9} ${y-2} L${x-4} ${y-8} L${x+1} ${y-2} Z" fill="#7a5a3a" stroke="#17130e"/>
       <rect x="${x+1}" y="${y}" width="7" height="5" fill="#4c3f2d" stroke="#17130e"/><path d="M${x} ${y} L${x+4.5} ${y-5} L${x+9} ${y} Z" fill="#6b4f33" stroke="#17130e"/></g>`;
   } else if(h.t==='mountain'){
@@ -6794,7 +6819,9 @@ function hexArt(h,x,y){
   }
   return a+hexFeat(h,x,y,P)+hexBlight(h,x,y,P);
 }
+const FEAT_SPR={ruin:32,shrine:28,barrow:34,battlefield:34,watchtower:34};      // the landmarks' width on the map
 function hexFeat(h,x,y,P){ let a='';
+  const f=FEAT_SPR[h.feat]?mapSpr('mark_'+h.feat,x,y+5,FEAT_SPR[h.feat],h.q):''; if(f)return f;
   if(h.feat==='ruin')a+=`<g ${P}><rect x="${x-6}" y="${y-4}" width="3.5" height="10" fill="#5c5548" stroke="#17130e" transform="rotate(-7 ${x-4} ${y})"/><rect x="${x+2}" y="${y-1}" width="3.5" height="7" fill="#524b3f" stroke="#17130e" transform="rotate(9 ${x+4} ${y+2})"/></g>`;
   if(h.feat==='shrine')a+=`<g ${P} stroke="#8a8578" stroke-width="1.8"><path d="M${x} ${y+6} v-11 M${x-4} ${y-1.5} h8"/></g>`;
   if(h.feat==='barrow')a+=`<g ${P}><path d="M${x-8} ${y+5} q8 -12 16 0 Z" fill="#4a4234" stroke="#17130e"/><circle cx="${x}" cy="${y+3}" r="1.8" fill="#17130e"/></g>`;
@@ -7675,8 +7702,8 @@ function renderBattle(){
   const sw=show?wOf(show):null;
   let showFace='';
   if(show){
-    if(show.kind==='pc'){const ps=soldierById(show.ref); if(ps)showFace=`<div class="face" style="float:right">${pcTopDown(ps,48)}</div>`;}
-    else if(show.graveId){const g2=S.graves.find(g=>g.id===show.graveId); if(g2)showFace=`<div class="face revf" style="float:right">${pcTopDown(revSprite(g2,show),48,{revenant:true})}</div>`;}
+    if(show.kind==='pc'){const ps=soldierById(show.ref); if(ps)showFace=`<div class="face" style="float:right">${unitCard(ps)}</div>`;}
+    else if(show.graveId){const g2=S.graves.find(g=>g.id===show.graveId); if(g2)showFace=`<div class="face revf" style="float:right">${unitCard(revSprite(g2,show),{revenant:true})}</div>`;}
     else if(!show.prop)showFace=`<div class="face" style="float:right">${enemyFace(show.ekey,44)}</div>`;
   }
   const showTrk=show&&TRINKETS[show.trk];

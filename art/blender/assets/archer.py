@@ -126,7 +126,7 @@ def build(v, seed=7, turn=-4.0, look=None, head=True):
     hide, thongs = W.bracer('l', 0.36, 0.95, grow=0.021)
     lt.add(hide)
     lace.add(thongs)
-    p, _n = W.on(12.0, zb - 0.08 * hf, 0.07)
+    p, _n = W.on(12.0, zb - 0.08 * hf, 0.035)
     lt.add(FM.pouch(p, 102.0, 0.11, 0.12, 0.055, blend=0.002))
     parts += [lt.mesh(mt['raw']), ir.mesh(mt['iron'])]
 

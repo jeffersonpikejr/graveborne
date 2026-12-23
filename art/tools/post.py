@@ -114,6 +114,7 @@ def tile_bg(w, h, ts, ox=0, oy=0):
 def sheet(paths, out, labels=None, scale=2):
     """One row per master: the big render, then the sprite at each real display size.
     Rendered at `scale`x (a 2x display) and never upscaled, so small sizes look exactly as they will."""
+    paths = [p for p in paths if not p.endswith('.head.png')]
     labels = labels or [os.path.splitext(os.path.basename(p))[0] for p in paths]
     big = 300
     pad = 22
@@ -130,7 +131,7 @@ def sheet(paths, out, labels=None, scale=2):
         d.text((x, 12), t, fill=(201, 162, 39, 255), font=fs)
         x += c + pad
     for r, (p, lab) in enumerate(zip(paths, labels)):
-        im = load(p)
+        im = arm(load(p), p)
         y0 = 40 + r * rowh
         x = pad
         for i, c in enumerate(cols):

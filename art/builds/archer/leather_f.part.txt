@@ -19,6 +19,6 @@ part "leather f" {
     slab(polygon([[-50.6, -60], [50.6, -60], [55, 60], [-55, 60]], corner: 14), 55, on: xz, round: 38.5),
     slab(polygon([[-57.75, 6], [0, -15], [57.75, 6], [57.75, 67.2], [-57.75, 67.2]], corner: 10), 67.1, on: xz, round: 27.5, blend: 1.5),
     ball([0, -35.2, -1.2], d: 14, blend: 1)
-  ], at: [289.9, 61.62, 860.2], turn: [0.00 deg, 0.00 deg, 102.00 deg], blend: 2)
+  ], at: [246.26, 52.34, 860.2], turn: [0.00 deg, 0.00 deg, 102.00 deg], blend: 2)
   ], blend: 2.5, detail: 2.4)
 }

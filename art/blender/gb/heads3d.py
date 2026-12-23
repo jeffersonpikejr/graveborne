@@ -896,7 +896,8 @@ def _crown(sk, clip):
     U = []
     for j in range(n + 1):
         t = TAU * j / n
-        U.append((A + B) / 2 + math.cos(t) * (A - B) / 2 + math.sin(t) * np.array((0.92, 0, 0), np.float32))
+        U.append((A + B) / 2 + math.cos(t) * (A - B) / 2 + math.sin(t) * np.array((0.92, 0, 0), np.float32)
+                 + math.sin(t) ** 2 * np.array((0, -0.12, -0.42), np.float32))      # and dips over the ears
     P, N = sk.on(sk.C + _unit(np.array(U)) * 0.1, 0.0108, n=8)
     P[-1], N[-1] = P[0], N[0]
     L = float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum())
